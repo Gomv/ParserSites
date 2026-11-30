@@ -4,6 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:ParserSites.ViewModels"
              mc:Ignorable="d" d:DesignWidth="1900" d:DesignHeight="1000"
+             xmlns:lvc="using:LiveChartsCore.SkiaSharpView.Avalonia"
              x:Class="ParserSites.Views.MainView"
              x:DataType="vm:MainViewModel">
     <Design.DataContext>
@@ -170,6 +171,21 @@
 
             <Grid>
                 <TabControl Margin="5">
+                    <TabItem Header="Статистика">
+                        <Grid>
+                            <lvc:PieChart x:CompileBindings="False" 
+                                          SeriesSource="{Binding CharData}">
+                                <lvc:PieChart.SeriesTemplate>
+                                    <DataTemplate x:CompileBindings="False">
+                                        <lvc:XamlPieSeries
+                                            SeriesName="{Binding Key}"
+                                            Values="{Binding Value}"
+                                            MaxRadialColumnWidth="60"/>
+                                    </DataTemplate>
+                                </lvc:PieChart.SeriesTemplate>
+                            </lvc:PieChart>
+                        </Grid>
+                    </TabItem>
                     <TabItem Header="Информация о тэге">
                         <Grid x:Name="PropertyTag" IsVisible="True">
                             <ScrollViewer HorizontalAlignment="Stretch"

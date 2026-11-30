@@ -20,6 +20,8 @@ public partial class MainView : UserControl
     private string Site { get; set; } = "";
 
     private List<Tag<object>> lstParserLine { get; set; } = new List<Tag<object>>();
+    private MainViewModel _dataContext { get; set; }
+
 
     public MainView()
     {
@@ -55,11 +57,26 @@ public partial class MainView : UserControl
         {
             string? html = await ((NativeWebView)sender).InvokeScript("document.documentElement.outerHTML");
 
+            //Думаю если я сделаю 2 парсинга подряд, то получу что первый останется поверх первого
+            _dataContext = this.DataContext as MainViewModel;
+
             if (html != null)
             {
                 Site = html;
 
-                (this.DataContext as MainViewModel).GetSite = await Task.Run(() => AnalysisText(Site)); //Сделал заглушкой для получения результата
+                _dataContext.GetSite = await Task.Run(() => AnalysisText(Site)); //Получаем данные
+
+                _dataContext.CharData.Clear();
+                foreach (var item in _dataContext.GetSite) 
+                {
+                    if (!_dataContext.CharData.ContainsKey(item.Name))
+                    {
+                        _dataContext.CharData.Add(item.Name, (new List<Tag<object>>()));
+                    }
+
+                    _dataContext.CharData[item.Name].Add(item);
+                }
+
             }
         }
 
@@ -292,6 +309,6 @@ public partial class MainView : UserControl
 
     private void ListBox_SelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
-        (this.DataContext as MainViewModel).SelectedTag = ((ListBox)sender).SelectedItem as Tag<object>;
+        _dataContext.SelectedTag = ((ListBox)sender).SelectedItem as Tag<object>;
     }
 }
