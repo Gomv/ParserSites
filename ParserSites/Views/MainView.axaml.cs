@@ -66,16 +66,12 @@ public partial class MainView : UserControl
 
                 _dataContext.GetSite = await Task.Run(() => AnalysisText(Site)); //Получаем данные
 
-                _dataContext.CharData.Clear();
-                foreach (var item in _dataContext.GetSite) 
-                {
-                    if (!_dataContext.CharData.ContainsKey(item.Name))
-                    {
-                        _dataContext.CharData.Add(item.Name, (new List<Tag<object>>()));
-                    }
-
-                    _dataContext.CharData[item.Name].Add(item);
-                }
+                _dataContext.CharData = _dataContext.GetSite
+                    .GroupBy(x => x.Name)
+                    .Select(g => (object)new KeyValuePair<string, double[]>(
+                        g.Key,
+                        new double[] { g.Count() }))
+                    .ToList();
 
             }
         }

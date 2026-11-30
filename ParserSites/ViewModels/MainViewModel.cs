@@ -12,6 +12,6 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty]
     public partial Tag<object> SelectedTag { get; set; }
 
-    [ObservableProperty]
-    public partial Dictionary<string,List<Tag<object>>> CharData { get; set; } = new();
+    [ObservableProperty] 
+    public partial List<object> CharData { get; set; } = [];
 }
