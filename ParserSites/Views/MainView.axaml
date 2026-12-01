@@ -173,17 +173,34 @@
                 <TabControl Margin="5">
                     <TabItem Header="Статистика">
                         <Grid>
-                            <lvc:PieChart x:CompileBindings="False" 
-                                          SeriesSource="{Binding CharData}">
-                                <lvc:PieChart.SeriesTemplate>
-                                    <DataTemplate x:CompileBindings="False">
-                                        <lvc:XamlPieSeries
-                                            SeriesName="{Binding Key}"
-                                            Values="{Binding Value}"
-                                            MaxRadialColumnWidth="60"/>
-                                    </DataTemplate>
-                                </lvc:PieChart.SeriesTemplate>
-                            </lvc:PieChart>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="400"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="500"/>
+                                        <RowDefinition/>
+                                    </Grid.RowDefinitions>
+                                    <lvc:PieChart x:CompileBindings="False"
+                                                  SeriesSource="{Binding CharData}"
+                                                  Width="400"
+                                                  Height="400"
+                                                  HorizontalAlignment="Center"
+                                                  VerticalAlignment="Top"
+                                                  Margin="5">
+                                        <lvc:PieChart.SeriesTemplate>
+                                            <DataTemplate x:CompileBindings="False">
+                                                <lvc:XamlPieSeries
+                                                    SeriesName="{Binding Key}"
+                                                    Values="{Binding Value}"
+                                                    MaxRadialColumnWidth="60"/>
+                                            </DataTemplate>
+                                        </lvc:PieChart.SeriesTemplate>
+                                    </lvc:PieChart>
+                                </Grid>
+                            </Grid>
                         </Grid>
                     </TabItem>
                     <TabItem Header="Информация о тэге">
@@ -224,10 +241,10 @@
                                         </ListBox.ItemTemplate>
                                     </ListBox>
                                     
-                                    <Separator Grid.Row="3" Margin="0 5"/>
+                                    <Separator Grid.Row="3" Margin="0 5" IsVisible="{Binding SelectedTag.Value, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                                     <TextBlock Grid.Row="4" FontSize="32" FontWeight="Bold" Margin="0 5"
-                                               Foreground="#569CD6">Значение</TextBlock>
-                                    <TextBlock Grid.Row="5" FontSize="14" FontWeight="Bold" Margin="0 5" Text="{Binding SelectedTag.Value}"/>
+                                               Foreground="#569CD6" IsVisible="{Binding SelectedTag.Value, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">Значение</TextBlock>
+                                    <TextBlock Grid.Row="5" FontSize="14" FontWeight="Bold" Margin="0 5" Text="{Binding SelectedTag.Value}" IsVisible="{Binding SelectedTag.Value, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
 
                                 </Grid>
                             </ScrollViewer>
