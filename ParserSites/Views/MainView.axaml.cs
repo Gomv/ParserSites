@@ -1,6 +1,8 @@
 ﻿
 using Avalonia;
 using Avalonia.Controls;
+using LiveChartsCore.Drawing;
+using LiveChartsCore.SkiaSharpView.Avalonia;
 using ParserSites.Classes;
 using ParserSites.Model;
 using ParserSites.ViewModels;
@@ -72,6 +74,11 @@ public partial class MainView : UserControl
                         g.Key,
                         new double[] { g.Count() }))
                     .ToList();
+
+                _dataContext.AnalysisCharData = _dataContext.GetSite
+                    .GroupBy(x => x.Name).ToDictionary(s => s.Key, s => s.Key.Count());
+
+                _dataContext.AnalysisCharData.OrderBy(s => s.Value);
 
             }
         }
@@ -306,5 +313,31 @@ public partial class MainView : UserControl
     private void ListBox_SelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
         _dataContext.SelectedTag = ((ListBox)sender).SelectedItem as Tag<object>;
+    }
+
+    private void PieChart_PointerPressed(object? sender, Avalonia.Input.PointerPressedEventArgs e)
+    {
+        if (sender is not PieChart pieChart)
+            return;
+
+        var position = e.GetCurrentPoint(pieChart).Position;
+
+        var points = pieChart.GetPointsAt(
+            new LvcPointD((float)position.X, (float)position.Y));
+
+        var clickedSector = points.FirstOrDefault();
+
+        if (clickedSector is null)
+            return;
+
+        string sectorName = clickedSector.Context.Series.Name ?? string.Empty;
+
+        if (string.IsNullOrEmpty(sectorName))
+        {
+            return;
+        }
+
+        _dataContext.SelectedCharData = _dataContext.GetSite
+            .Where(x => x.Name == sectorName).ToList();
     }
 }

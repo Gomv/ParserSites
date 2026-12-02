@@ -115,33 +115,33 @@
                         ItemsSource="{Binding GetSite}"
                         SelectionChanged="ListBox_SelectionChanged"
                         CornerRadius="0 0 3 3">
-                <ListBox.ItemTemplate>
-                    <DataTemplate>
-                        <StackPanel Margin="{Binding Margin}" Orientation="Horizontal" Spacing="4">
-                            <TextBlock Text="&lt;" Foreground="#808080" />
-                            <TextBlock Text="{Binding Name}" FontWeight="Bold" Foreground="#569CD6" />
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Margin="{Binding Margin}" Orientation="Horizontal" Spacing="4">
+                                <TextBlock Text="&lt;" Foreground="#808080" />
+                                <TextBlock Text="{Binding Name}" FontWeight="Bold" Foreground="#569CD6" />
                 
-                                <ItemsControl ItemsSource="{Binding Atribute}">
-                                    <ItemsControl.ItemsPanel>
-                                        <ItemsPanelTemplate>
-                                            <StackPanel Orientation="Horizontal" Spacing="4" />
-                                        </ItemsPanelTemplate>
-                                    </ItemsControl.ItemsPanel>
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <StackPanel Orientation="Horizontal" Spacing="4">
-                                                <TextBlock Text="{Binding Name}" Foreground="#9CDCFE" />
-                                                <TextBlock Text="=" Foreground="#D4D4D4" />
-                                                <TextBlock Text="{Binding Value}" Foreground="#CE9178" />
-                                            </StackPanel>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
+                                    <ItemsControl ItemsSource="{Binding Atribute}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <StackPanel Orientation="Horizontal" Spacing="4" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                                    <TextBlock Text="{Binding Name}" Foreground="#9CDCFE" />
+                                                    <TextBlock Text="=" Foreground="#D4D4D4" />
+                                                    <TextBlock Text="{Binding Value}" Foreground="#CE9178" />
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
                 
-                                <TextBlock Text=" /&gt;" Foreground="#808080"
-                                            IsVisible="{Binding IsSelfClosing}" />
-                                <TextBlock Text="&gt;" Foreground="#808080"
-                                            IsVisible="{Binding !IsSelfClosing}" />
+                                    <TextBlock Text=" /&gt;" Foreground="#808080"
+                                                IsVisible="{Binding IsSelfClosing}" />
+                                    <TextBlock Text="&gt;" Foreground="#808080"
+                                                IsVisible="{Binding !IsSelfClosing}" />
 
                             </StackPanel>
                         </DataTemplate>
@@ -189,6 +189,7 @@
                                                   Height="400"
                                                   HorizontalAlignment="Center"
                                                   VerticalAlignment="Top"
+                                                  PointerPressed="PieChart_PointerPressed"
                                                   Margin="5">
                                         <lvc:PieChart.SeriesTemplate>
                                             <DataTemplate x:CompileBindings="False">
@@ -199,7 +200,78 @@
                                             </DataTemplate>
                                         </lvc:PieChart.SeriesTemplate>
                                     </lvc:PieChart>
+                                    <Border Grid.Row="1" Margin="5 0 5 5" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                                             BorderBrush="Black" BorderThickness=".5" 
+                                             CornerRadius="3">
+                                        <Border.Effect>
+                                            <DropShadowDirectionEffect
+                                                            BlurRadius="5"
+                                                            ShadowDepth="5"
+                                                            Direction="0"
+                                                            Color="Black"
+                                                            Opacity="0.7"/>
+                                        </Border.Effect>
+                                        <ListBox CornerRadius="3.2" 
+                                                 ItemsSource="{Binding AnalysisCharData}">
+                                            <ListBox.ItemTemplate>
+                                                <DataTemplate>
+                                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                                        <TextBlock Text="{Binding Key}" Foreground="#9CDCFE" />
+                                                        <TextBlock Text="=" Foreground="#D4D4D4" />
+                                                        <TextBlock Text="{Binding Value}" Foreground="#CE9178" />
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ListBox.ItemTemplate>
+                                        </ListBox>
+                                    </Border>
                                 </Grid>
+
+                                <Border Grid.Column="1" Margin="5" 
+                                         BorderBrush="Black" BorderThickness=".5" 
+                                         CornerRadius="3">
+                                    <Border.Effect>
+                                        <DropShadowDirectionEffect
+                                                        BlurRadius="5"
+                                                        ShadowDepth="5"
+                                                        Direction="0"
+                                                        Color="Black"
+                                                        Opacity="0.7"/>
+                                    </Border.Effect>
+                                    <ListBox CornerRadius="3.2" 
+                                             ItemsSource="{Binding SelectedCharData}">
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                                    <TextBlock Text="&lt;" Foreground="#808080" />
+                                                    <TextBlock Text="{Binding Name}" FontWeight="Bold" Foreground="#569CD6" />
+                
+                                                        <ItemsControl ItemsSource="{Binding Atribute}">
+                                                            <ItemsControl.ItemsPanel>
+                                                                <ItemsPanelTemplate>
+                                                                    <StackPanel Orientation="Horizontal" Spacing="4" />
+                                                                </ItemsPanelTemplate>
+                                                            </ItemsControl.ItemsPanel>
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate>
+                                                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                                                        <TextBlock Text="{Binding Name}" Foreground="#9CDCFE" />
+                                                                        <TextBlock Text="=" Foreground="#D4D4D4" />
+                                                                        <TextBlock Text="{Binding Value}" Foreground="#CE9178" />
+                                                                    </StackPanel>
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                
+                                                        <TextBlock Text=" /&gt;" Foreground="#808080"
+                                                                    IsVisible="{Binding IsSelfClosing}" />
+                                                        <TextBlock Text="&gt;" Foreground="#808080"
+                                                                    IsVisible="{Binding !IsSelfClosing}" />
+
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </Border>
                             </Grid>
                         </Grid>
                     </TabItem>
