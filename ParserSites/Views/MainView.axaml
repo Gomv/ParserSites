@@ -323,6 +323,54 @@
                         </Grid>
                     </TabItem>
                     <TabItem Header="Табличный вариант">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <TableView ItemsSource="{Binding GetSite}" Grid.Row="0">
+                                  <TableView.Columns>
+                                    <TableViewColumn Header="Name" Width="100">
+                                      <TableViewColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding Name}" FontWeight="Bold" Foreground="#569CD6" />
+                                        </DataTemplate>
+                                      </TableViewColumn.CellTemplate>
+                                    </TableViewColumn>
+                                    <TableViewColumn Header="Atribute">
+                                      <TableViewColumn.CellTemplate>
+                                        <DataTemplate>
+                                          <ItemsControl ItemsSource="{Binding Atribute}" VerticalAlignment="Center">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <StackPanel Orientation="Horizontal" Spacing="4">
+                                                            <TextBlock Text="{Binding Name}" Foreground="#9CDCFE" />
+                                                            <TextBlock Text="=" Foreground="#D4D4D4" />
+                                                            <TextBlock Text="{Binding Value}" Foreground="#CE9178" />
+                                                        </StackPanel>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                          </ItemsControl>
+                                        </DataTemplate>
+                                      </TableViewColumn.CellTemplate>
+                                    </TableViewColumn>
+                                    <TableViewColumn Header="Value">
+                                      <TableViewColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding Value}" MaxLines="2"/>
+                                        </DataTemplate>
+                                      </TableViewColumn.CellTemplate>
+                                    </TableViewColumn>
+                                  </TableView.Columns>
+                            </TableView>
+                            <Button Name="Export"
+                                    Content="Экспортировать"
+                                    Click="Export_Click"
+                                    VerticalAlignment="Center"
+                                    HorizontalAlignment="Right"
+                                    CornerRadius="0 0 2 2"
+                                    Grid.Row="1"/>
+                        </Grid>
                     </TabItem>
                 </TabControl>
             </Grid>

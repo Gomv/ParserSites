@@ -1,6 +1,8 @@
 ﻿
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Interactivity;
+using Avalonia.Platform.Storage;
 using LiveChartsCore.Drawing;
 using LiveChartsCore.SkiaSharpView.Avalonia;
 using ParserSites.Classes;
@@ -8,8 +10,11 @@ using ParserSites.Model;
 using ParserSites.ViewModels;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Net;
+using System.Text;
+using ClosedXML.Excel;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
@@ -339,5 +344,93 @@ public partial class MainView : UserControl
 
         _dataContext.SelectedCharData = _dataContext.GetSite
             .Where(x => x.Name == sectorName).ToList();
+    }
+    private async void Export_Click(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainViewModel vm) return;
+
+        var topLevel = TopLevel.GetTopLevel(this);
+        var file = await topLevel.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = "Экспорт",
+            SuggestedFileName = "site",
+            FileTypeChoices =
+            [
+                new FilePickerFileType("Excel (.xlsx)") { Patterns = ["*.xlsx"] },
+                new FilePickerFileType("CSV (.csv)")    { Patterns = ["*.csv"]  }
+            ]
+        });
+        if (file is null) return;
+
+
+        var ext = System.IO.Path.GetExtension(file.Path.LocalPath);
+        if (ext.Equals(".xlsx", StringComparison.OrdinalIgnoreCase))
+            await ExportXlsx(file, vm);
+        else
+            await ExportCsv(file, vm);
+    }
+    private const int MaxCellLength = 32767; 
+
+    //Проверка что упираемся в лимит ячейки
+    private static string Cell(object? value)
+    {
+        var s = value?.ToString() ?? "";
+        return s.Length <= MaxCellLength ? s : s[..MaxCellLength];
+    }
+
+    private static async Task ExportXlsx(IStorageFile file, MainViewModel vm)
+    {
+        using var workbook = new XLWorkbook();
+        var ws = workbook.AddWorksheet("Site");
+
+        ws.Cell(1, 1).Value = "Name";
+        ws.Cell(1, 2).Value = "Attributes";
+        ws.Cell(1, 3).Value = "Value";
+
+        var header = ws.Range(1, 1, 1, 3);
+        header.Style.Font.Bold = true;
+        header.Style.Fill.BackgroundColor = XLColor.FromHtml("#D9D9D9");
+        header.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+
+        var row = 2;
+        foreach (var node in vm.GetSite)
+        {
+            ws.Cell(row, 1).Value = Cell(node.Name);
+
+            var attrCell = ws.Cell(row, 2);
+            attrCell.Value = Cell(string.Join(Environment.NewLine,
+                node.Atribute.Select(a => $"{a.Name}={a.Value}")));
+            attrCell.Style.Alignment.WrapText = true;
+
+            ws.Cell(row, 3).Value = Cell(node.Value);
+            row++;
+        }
+
+        ws.Column(1).AdjustToContents();
+        ws.Column(2).Width = 45;          
+
+        ws.Column(3).AdjustToContents();
+        ws.SheetView.FreezeRows(1);
+
+        await using var stream = await file.OpenWriteAsync();
+        workbook.SaveAs(stream);
+    }
+
+    private static async Task ExportCsv(IStorageFile file, MainViewModel vm)
+    {
+        static string Q(string? s) => $"\"{(s ?? "").Replace("\"", "\"\"")}\"";
+
+        var sb = new StringBuilder();
+        sb.AppendLine("Name;Attributes;Value");
+        foreach (var node in vm.GetSite)
+        {
+            var attrs = Cell(string.Join('\n',
+                node.Atribute.Select(a => $"{a.Name}={a.Value}")));
+            sb.AppendLine($"{Q(Cell(node.Name))};{Q(attrs)};{Q(Cell(node.Value))}");
+        }
+
+        await using var stream = await file.OpenWriteAsync();
+        await using var writer = new StreamWriter(stream, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+        await writer.WriteAsync(sb.ToString());
     }
 }
