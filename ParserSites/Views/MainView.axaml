@@ -1,382 +1,683 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:ParserSites.ViewModels"
-             mc:Ignorable="d" d:DesignWidth="1900" d:DesignHeight="1000"
+             xmlns:model="using:ParserSites.Model"
              xmlns:lvc="using:LiveChartsCore.SkiaSharpView.Avalonia"
+             mc:Ignorable="d"
+             d:DesignWidth="1440"
+             d:DesignHeight="900"
              x:Class="ParserSites.Views.MainView"
-             x:DataType="vm:MainViewModel">
+             x:DataType="vm:MainViewModel"
+             Background="{DynamicResource AppBackgroundBrush}"
+             KeyDown="MainView_KeyDown"
+             SizeChanged="MainView_SizeChanged">
     <Design.DataContext>
-        <!-- This only sets the DataContext for the previewer in an IDE,
-             to set the actual DataContext for runtime, set the DataContext property in code (look at App.axaml.cs) -->
         <vm:MainViewModel />
     </Design.DataContext>
-    <Grid x:Name="MainGrid">
 
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="500" MinWidth="500" MaxWidth="1000"/>
-            <ColumnDefinition Width="Auto"/>
-            <ColumnDefinition Width="*"/>
-        </Grid.ColumnDefinitions>
-
-        <!--Подгрузка сайта-->
-        <NativeWebView 
-            IsVisible="False"
-            x:Name="ParsersSites"
-            NavigationCompleted="ParsersSites_NavigationCompleted"/>
-        <!--Подгрузка сайта-->
-
-        <Border Grid.ColumnSpan="3" Width="500" Height="200"
-                VerticalAlignment="Center" HorizontalAlignment="Center"
-                ZIndex="1000" IsVisible="{Binding !#MainGrid.IsEffectivelyEnabled}"
-                BorderBrush="Silver" BorderThickness=".5" CornerRadius="5"
-                Opacity="1" IsEnabled="True">
-            <Border.Background>
-                <SolidColorBrush Color="Silver" Opacity=".5"/>
-            </Border.Background>
-            <Grid>
-
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="90"/>
-                    <RowDefinition Height="*"/>
-                    <RowDefinition Height="5"/>
-                </Grid.RowDefinitions>
-                
-                <TextBlock FontWeight="Bold" FontFamily="Mono" 
-                           Grid.Row="0"
-                           VerticalAlignment="Center" HorizontalAlignment="Center">
-                    З а г р у ж а е т с я
-                </TextBlock>
-                
-                <TextBlock                     
-                    Text="{Binding #SiteAddress.Text}"
-                    FontStyle="Italic" Margin="30 5" 
-                    TextWrapping="WrapWithOverflow" 
-                    VerticalAlignment="Top" HorizontalAlignment="Center"
-                    Grid.Row="1"/>
-
-                <ProgressBar Grid.Row="2" VerticalAlignment="Bottom" IsIndeterminate="True" Height="20" Margin="0 5"/>
-
-            </Grid>
-        </Border>
-
-        <Grid Grid.Column="0" MinWidth="500">
-
-            <Grid.Background>
-                <SolidColorBrush Color="Silver" Opacity=".3"/>
-            </Grid.Background>
-
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="*"/>
-            </Grid.RowDefinitions>
-
-            <Grid Grid.Row="0" Margin="5 5 0 0">
-
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="25"/>
-                </Grid.ColumnDefinitions>
-            
-                <TextBox Grid.Column="0"
-                         PlaceholderText="Введите сайт для парсинга" 
-                         VerticalAlignment="Top" 
-                         CornerRadius="3 0 0 0"
-                         HorizontalAlignment="Stretch"
-                         x:Name="SiteAddress"
-                         BorderBrush="Black"
-                         KeyDown="SiteAddress_KeyDown"
-                         BorderThickness=".5">
-                </TextBox>
-
-                <Button Grid.Column="1"
-                         VerticalAlignment="Top" 
-                         HorizontalAlignment="Stretch"
-                         Content = "..."
-                         CornerRadius="0 3 0 0"
-                         Height="{Binding #SiteAddress.Bounds.Height}"
-                         Background="Transparent"
-                         BorderBrush="Black"
-                         Click="Button_Click"
-                         IsEnabled="{Binding #SiteAddress, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                         BorderThickness="0 .5 .5 .5">
-                    <Button.Styles>
-                        <Style Selector="Button:disabled">
-                            <Setter Property="Opacity" Value="0.5"/>
-                        </Style>
-                    </Button.Styles>
-                </Button>
-
-            </Grid>
-
-            <Grid Grid.Row="1" Margin="5 .75 0 5">
-                <ListBox BorderBrush="Black" BorderThickness=".5"
-                        ItemsSource="{Binding GetSite}"
-                        SelectionChanged="ListBox_SelectionChanged"
-                        CornerRadius="0 0 3 3">
-                    <ListBox.ItemTemplate>
-                        <DataTemplate>
-                            <StackPanel Margin="{Binding Margin}" Orientation="Horizontal" Spacing="4">
-                                <TextBlock Text="&lt;" Foreground="#808080" />
-                                <TextBlock Text="{Binding Name}" FontWeight="Bold" Foreground="#569CD6" />
-                
-                                    <ItemsControl ItemsSource="{Binding Atribute}">
-                                        <ItemsControl.ItemsPanel>
-                                            <ItemsPanelTemplate>
-                                                <StackPanel Orientation="Horizontal" Spacing="4" />
-                                            </ItemsPanelTemplate>
-                                        </ItemsControl.ItemsPanel>
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate>
-                                                <StackPanel Orientation="Horizontal" Spacing="4">
-                                                    <TextBlock Text="{Binding Name}" Foreground="#9CDCFE" />
-                                                    <TextBlock Text="=" Foreground="#D4D4D4" />
-                                                    <TextBlock Text="{Binding Value}" Foreground="#CE9178" />
-                                                </StackPanel>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                
-                                    <TextBlock Text=" /&gt;" Foreground="#808080"
-                                                IsVisible="{Binding IsSelfClosing}" />
-                                    <TextBlock Text="&gt;" Foreground="#808080"
-                                                IsVisible="{Binding !IsSelfClosing}" />
-
+    <UserControl.Resources>
+        <DataTemplate x:Key="TagPreviewTemplate" x:CompileBindings="False">
+            <StackPanel Margin="0,1"
+                        Orientation="Horizontal"
+                        Spacing="4">
+                <TextBlock Text="&lt;" Foreground="{DynamicResource CodePunctuationBrush}" />
+                <TextBlock Text="{Binding Name}"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource CodeTagBrush}" />
+                <ItemsControl ItemsSource="{Binding Atribute}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" Spacing="4" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:CompileBindings="False">
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <TextBlock Text="{Binding Name}"
+                                           Foreground="{DynamicResource CodeAttributeBrush}" />
+                                <TextBlock Text="=" Foreground="{DynamicResource CodePunctuationBrush}" />
+                                <TextBlock Text="{Binding Value}"
+                                           MaxWidth="180"
+                                           TextTrimming="CharacterEllipsis"
+                                           Foreground="{DynamicResource CodeValueBrush}"
+                                           ToolTip.Tip="{Binding Value}" />
                             </StackPanel>
                         </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
-            </Grid>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Text=" /&gt;"
+                           IsVisible="{Binding IsSelfClosing}"
+                           Foreground="{DynamicResource CodePunctuationBrush}" />
+                <TextBlock Text="&gt;"
+                           IsVisible="{Binding !IsSelfClosing}"
+                           Foreground="{DynamicResource CodePunctuationBrush}" />
+            </StackPanel>
+        </DataTemplate>
+    </UserControl.Resources>
 
+    <UserControl.Styles>
+        <Style Selector="Border.card">
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AppBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="12" />
+        </Style>
+        <Style Selector="Border.metric">
+            <Setter Property="Background" Value="{DynamicResource SubtleBackgroundBrush}" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Padding" Value="16,12" />
+        </Style>
+        <Style Selector="TextBlock.page-title">
+            <Setter Property="FontSize" Value="28" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+        </Style>
+        <Style Selector="TextBlock.section-title">
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+        </Style>
+        <Style Selector="TextBlock.secondary">
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
+        </Style>
+        <Style Selector="TextBlock.caption">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
+        </Style>
+        <Style Selector="TextBox.modern">
+            <Setter Property="MinHeight" Value="40" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Background" Value="{DynamicResource SubtleBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AppBorderBrush}" />
+        </Style>
+        <Style Selector="Button.primary">
+            <Setter Property="MinHeight" Value="40" />
+            <Setter Property="Padding" Value="18,8" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Background" Value="{DynamicResource AccentButtonBrush}" />
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="Button.primary:pointerover">
+            <Setter Property="Opacity" Value="0.9" />
+        </Style>
+        <Style Selector="Button.subtle">
+            <Setter Property="MinHeight" Value="34" />
+            <Setter Property="Padding" Value="12,6" />
+            <Setter Property="CornerRadius" Value="7" />
+            <Setter Property="Background" Value="{DynamicResource SubtleBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AppBorderBrush}" />
+        </Style>
+        <Style Selector="Button.link">
+            <Setter Property="Padding" Value="6,3" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Foreground" Value="{DynamicResource AccentButtonBrush}" />
+        </Style>
+        <Style Selector="ListBox.clean">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="4" />
+        </Style>
+        <Style Selector="ListBoxItem.tag-row">
+            <Setter Property="Padding" Value="8,5" />
+            <Setter Property="Margin" Value="0,1" />
+            <Setter Property="CornerRadius" Value="6" />
+        </Style>
+        <Style Selector="ListBoxItem.tag-row:selected">
+            <Setter Property="Background" Value="{DynamicResource SubtleBackgroundBrush}" />
+        </Style>
+        <Style Selector="TabItem">
+            <Setter Property="FontSize" Value="14" />
+        </Style>
+    </UserControl.Styles>
 
+    <Grid x:Name="MainGrid" Margin="24" RowDefinitions="Auto,*">
+        <NativeWebView x:Name="ParsersSites"
+                       IsVisible="False"
+                       NavigationStarted="ParsersSites_NavigationStarted"
+                       NavigationCompleted="ParsersSites_NavigationCompleted" />
+
+        <!-- Заголовок и общие действия. -->
+        <Grid Grid.Row="0" Margin="0,0,0,20" ColumnDefinitions="*,Auto">
+            <StackPanel Spacing="5">
+                <TextBlock Classes="caption"
+                           Text="HTML-АНАЛИЗАТОР"
+                           FontWeight="SemiBold"
+                           LetterSpacing="1" />
+                <TextBlock Classes="page-title" Text="Структура сайта" />
+                <TextBlock Classes="secondary"
+                           Text="Исследуйте DOM, статистику тегов и содержимое страницы" />
+            </StackPanel>
+            <Button Grid.Column="1"
+                    Classes="subtle"
+                    Content="Очистить результаты"
+                    VerticalAlignment="Center"
+                    Margin="16,0,0,0"
+                    IsVisible="{Binding HasData}"
+                    IsEnabled="{Binding !IsBusy}"
+                    Click="ClearAll_Click" />
         </Grid>
 
-        <GridSplitter Width=".1"
-                      Padding="0"
-                      BorderThickness="0 0 0 0" 
-                      Margin="0"
-                      Grid.Column="1">
+        <Grid x:Name="WorkspaceGrid" Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="380" MinWidth="300" MaxWidth="520" />
+                <ColumnDefinition Width="8" />
+                <ColumnDefinition Width="*" MinWidth="420" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="0" />
+                <RowDefinition Height="0" />
+            </Grid.RowDefinitions>
 
-            <GridSplitter.Background>
-                <SolidColorBrush Color="Silver" Opacity=".3"/>
-            </GridSplitter.Background>
-
-        </GridSplitter>
-
-        <Grid Grid.Column="2">
-            <Grid.Background>
-                <SolidColorBrush Color="WhiteSmoke" Opacity=".35"/>
-            </Grid.Background>
-
-            <Grid>
-                <TabControl Margin="5">
-                    <TabItem Header="Статистика">
-                        <Grid>
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="400"/>
-                                    <ColumnDefinition Width="*"/>
-                                </Grid.ColumnDefinitions>
-                                <Grid>
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="500"/>
-                                        <RowDefinition/>
-                                    </Grid.RowDefinitions>
-                                    <lvc:PieChart x:CompileBindings="False"
-                                                  SeriesSource="{Binding CharData}"
-                                                  Width="400"
-                                                  Height="400"
-                                                  HorizontalAlignment="Center"
-                                                  VerticalAlignment="Top"
-                                                  PointerPressed="PieChart_PointerPressed"
-                                                  Margin="5">
-                                        <lvc:PieChart.SeriesTemplate>
-                                            <DataTemplate x:CompileBindings="False">
-                                                <lvc:XamlPieSeries
-                                                    SeriesName="{Binding Key}"
-                                                    Values="{Binding Value}"
-                                                    MaxRadialColumnWidth="60"/>
-                                            </DataTemplate>
-                                        </lvc:PieChart.SeriesTemplate>
-                                    </lvc:PieChart>
-                                    <Border Grid.Row="1" Margin="5 0 5 5" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
-                                             BorderBrush="Black" BorderThickness=".5" 
-                                             CornerRadius="3">
-                                        <Border.Effect>
-                                            <DropShadowDirectionEffect
-                                                            BlurRadius="5"
-                                                            ShadowDepth="5"
-                                                            Direction="0"
-                                                            Color="Black"
-                                                            Opacity="0.7"/>
-                                        </Border.Effect>
-                                        <ListBox CornerRadius="3.2" 
-                                                 ItemsSource="{Binding AnalysisCharData}">
-                                            <ListBox.ItemTemplate>
-                                                <DataTemplate>
-                                                    <StackPanel Orientation="Horizontal" Spacing="4">
-                                                        <TextBlock Text="{Binding Key}" Foreground="#9CDCFE" />
-                                                        <TextBlock Text="=" Foreground="#D4D4D4" />
-                                                        <TextBlock Text="{Binding Value}" Foreground="#CE9178" />
-                                                    </StackPanel>
-                                                </DataTemplate>
-                                            </ListBox.ItemTemplate>
-                                        </ListBox>
-                                    </Border>
-                                </Grid>
-
-                                <Border Grid.Column="1" Margin="5" 
-                                         BorderBrush="Black" BorderThickness=".5" 
-                                         CornerRadius="3">
-                                    <Border.Effect>
-                                        <DropShadowDirectionEffect
-                                                        BlurRadius="5"
-                                                        ShadowDepth="5"
-                                                        Direction="0"
-                                                        Color="Black"
-                                                        Opacity="0.7"/>
-                                    </Border.Effect>
-                                    <ListBox CornerRadius="3.2" 
-                                             ItemsSource="{Binding SelectedCharData}">
-                                        <ListBox.ItemTemplate>
-                                            <DataTemplate>
-                                                <StackPanel Orientation="Horizontal" Spacing="4">
-                                                    <TextBlock Text="&lt;" Foreground="#808080" />
-                                                    <TextBlock Text="{Binding Name}" FontWeight="Bold" Foreground="#569CD6" />
-                
-                                                        <ItemsControl ItemsSource="{Binding Atribute}">
-                                                            <ItemsControl.ItemsPanel>
-                                                                <ItemsPanelTemplate>
-                                                                    <StackPanel Orientation="Horizontal" Spacing="4" />
-                                                                </ItemsPanelTemplate>
-                                                            </ItemsControl.ItemsPanel>
-                                                            <ItemsControl.ItemTemplate>
-                                                                <DataTemplate>
-                                                                    <StackPanel Orientation="Horizontal" Spacing="4">
-                                                                        <TextBlock Text="{Binding Name}" Foreground="#9CDCFE" />
-                                                                        <TextBlock Text="=" Foreground="#D4D4D4" />
-                                                                        <TextBlock Text="{Binding Value}" Foreground="#CE9178" />
-                                                                    </StackPanel>
-                                                                </DataTemplate>
-                                                            </ItemsControl.ItemTemplate>
-                                                        </ItemsControl>
-                
-                                                        <TextBlock Text=" /&gt;" Foreground="#808080"
-                                                                    IsVisible="{Binding IsSelfClosing}" />
-                                                        <TextBlock Text="&gt;" Foreground="#808080"
-                                                                    IsVisible="{Binding !IsSelfClosing}" />
-
-                                                </StackPanel>
-                                            </DataTemplate>
-                                        </ListBox.ItemTemplate>
-                                    </ListBox>
-                                </Border>
-                            </Grid>
+            <!-- Панель загрузки и структуры документа. -->
+            <Border x:Name="SidebarPanel" Classes="card" Grid.Column="0">
+                <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
+                    <Grid Grid.Row="0" Margin="16" RowDefinitions="Auto,Auto,Auto">
+                        <TextBlock Classes="section-title" Text="Адрес страницы" />
+                        <Grid Grid.Row="1" Margin="0,10,0,0" ColumnDefinitions="*,10,Auto">
+                            <TextBox x:Name="SiteAddress"
+                                     Classes="modern"
+                                     Text="{Binding SiteAddress, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                     PlaceholderText="example.com или https://example.com"
+                                     VerticalContentAlignment="Center"
+                                     KeyDown="SiteAddress_KeyDown" />
+                            <Button Grid.Column="2"
+                                    Classes="primary"
+                                    Content="Анализировать"
+                                    IsEnabled="{Binding CanAnalyze}"
+                                    ToolTip.Tip="Запустить анализ (Enter)"
+                                    Click="Analyze_Click" />
                         </Grid>
-                    </TabItem>
-                    <TabItem Header="Информация о тэге">
-                        <Grid x:Name="PropertyTag" IsVisible="True">
-                            <ScrollViewer HorizontalAlignment="Stretch"
-                                          VerticalAlignment="Stretch"
-                                          HorizontalScrollBarVisibility="Disabled"
-                                          VerticalScrollBarVisibility="Auto">
-                                <Grid Margin="0 10 0 0">
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="Auto"/>
-                                        <RowDefinition Height="1"/>
-                                        <RowDefinition Height="*"/>
-                                        <RowDefinition Height="1"/>
-                                        <RowDefinition Height="Auto"/>
-                                        <RowDefinition Height="*"/>
-                                    </Grid.RowDefinitions>
+                        <TextBlock Grid.Row="2"
+                                   Margin="2,8,0,0"
+                                   Text="{Binding ErrorMessage}"
+                                   Foreground="{DynamicResource ErrorBrush}"
+                                   TextWrapping="Wrap"
+                                   IsVisible="{Binding HasError}" />
+                    </Grid>
 
-                                    <TextBlock FontSize="32" FontWeight="Bold" Text="{Binding SelectedTag.Name}"
-                                               Foreground="#569CD6"/>
+                    <Grid Grid.Row="1" Margin="16,0" IsVisible="{Binding HasData}">
+                        <TextBox x:Name="SearchBox"
+                                 Classes="modern"
+                                 Text="{Binding SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                 PlaceholderText="Тег, атрибут или текст  ·  Ctrl+F"
+                                 VerticalContentAlignment="Center" />
+                    </Grid>
 
-                                    <Separator Grid.Row="1" Margin="0 5"/>
+                    <Grid Grid.Row="2"
+                          Margin="18,14,12,6"
+                          ColumnDefinitions="*,Auto"
+                          IsVisible="{Binding HasData}">
+                        <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+                            <TextBlock Classes="section-title" Text="Элементы" />
+                            <TextBlock Classes="caption"
+                                       VerticalAlignment="Center"
+                                       Text="{Binding FilteredTags.Count}" />
+                            <TextBlock Classes="caption"
+                                       VerticalAlignment="Center"
+                                       Text="показано" />
+                        </StackPanel>
+                        <Button Grid.Column="1"
+                                Classes="link"
+                                Content="Сбросить фильтр"
+                                IsVisible="{Binding SearchText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                Click="ClearSearch_Click" />
+                    </Grid>
 
-                                    <ListBox 
-                                            Background="Transparent"
-                                            ItemsSource="{Binding SelectedTag.Atribute}"
-                                            Margin="10"
-                                            Grid.Row="2"
-                                            x:Name="lstAttribute">
-                                        <ListBox.ItemTemplate>
-                                            <DataTemplate>
-                                                <StackPanel Spacing="5" Orientation="Horizontal">
-                                                    <TextBlock Text="{Binding Name}"/>
-                                                    <TextBlock Text="="/>
-                                                    <TextBlock Text="{Binding Value}"/>
-                                                </StackPanel>
-                                            </DataTemplate>
-                                        </ListBox.ItemTemplate>
-                                    </ListBox>
-                                    
-                                    <Separator Grid.Row="3" Margin="0 5" IsVisible="{Binding SelectedTag.Value, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-                                    <TextBlock Grid.Row="4" FontSize="32" FontWeight="Bold" Margin="0 5"
-                                               Foreground="#569CD6" IsVisible="{Binding SelectedTag.Value, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">Значение</TextBlock>
-                                    <TextBlock Grid.Row="5" FontSize="14" FontWeight="Bold" Margin="0 5" Text="{Binding SelectedTag.Value}" IsVisible="{Binding SelectedTag.Value, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                    <Grid Grid.Row="3" MinHeight="160">
+                        <ListBox Classes="clean"
+                                 ItemsSource="{Binding FilteredTags}"
+                                 ItemTemplate="{StaticResource TagPreviewTemplate}"
+                                 SelectionChanged="Tags_SelectionChanged"
+                                 IsVisible="{Binding HasData}"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Auto">
+                            <ListBox.Styles>
+                                <Style Selector="ListBoxItem">
+                                    <Setter Property="Padding" Value="8,5" />
+                                    <Setter Property="Margin" Value="0,1" />
+                                    <Setter Property="CornerRadius" Value="6" />
+                                </Style>
+                                <Style Selector="ListBoxItem:selected">
+                                    <Setter Property="Background" Value="{DynamicResource SubtleBackgroundBrush}" />
+                                </Style>
+                            </ListBox.Styles>
+                        </ListBox>
 
-                                </Grid>
-                            </ScrollViewer>
-                        </Grid>
-                    </TabItem>
-                    <TabItem Header="Табличный вариант">
-                        <Grid>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="*" />
-                                <RowDefinition Height="Auto" />
-                            </Grid.RowDefinitions>
-                            <TableView ItemsSource="{Binding GetSite}" Grid.Row="0">
-                                  <TableView.Columns>
-                                    <TableViewColumn Header="Name" Width="100">
-                                      <TableViewColumn.CellTemplate>
-                                        <DataTemplate>
-                                            <TextBlock Text="{Binding Name}" FontWeight="Bold" Foreground="#569CD6" />
-                                        </DataTemplate>
-                                      </TableViewColumn.CellTemplate>
-                                    </TableViewColumn>
-                                    <TableViewColumn Header="Atribute">
-                                      <TableViewColumn.CellTemplate>
-                                        <DataTemplate>
-                                          <ItemsControl ItemsSource="{Binding Atribute}" VerticalAlignment="Center">
-                                                <ItemsControl.ItemTemplate>
-                                                    <DataTemplate>
-                                                        <StackPanel Orientation="Horizontal" Spacing="4">
-                                                            <TextBlock Text="{Binding Name}" Foreground="#9CDCFE" />
-                                                            <TextBlock Text="=" Foreground="#D4D4D4" />
-                                                            <TextBlock Text="{Binding Value}" Foreground="#CE9178" />
-                                                        </StackPanel>
-                                                    </DataTemplate>
-                                                </ItemsControl.ItemTemplate>
-                                          </ItemsControl>
-                                        </DataTemplate>
-                                      </TableViewColumn.CellTemplate>
-                                    </TableViewColumn>
-                                    <TableViewColumn Header="Value">
-                                      <TableViewColumn.CellTemplate>
-                                        <DataTemplate>
-                                            <TextBlock Text="{Binding Value}" MaxLines="2"/>
-                                        </DataTemplate>
-                                      </TableViewColumn.CellTemplate>
-                                    </TableViewColumn>
-                                  </TableView.Columns>
-                            </TableView>
-                            <Button Name="Export"
-                                    Content="Экспортировать"
-                                    Click="Export_Click"
+                        <StackPanel IsVisible="{Binding !HasData}"
+                                    HorizontalAlignment="Center"
                                     VerticalAlignment="Center"
-                                    HorizontalAlignment="Right"
-                                    CornerRadius="0 0 2 2"
-                                    Grid.Row="1"/>
-                        </Grid>
-                    </TabItem>
-                </TabControl>
-            </Grid>
+                                    MaxWidth="280"
+                                    Spacing="10">
+                            <TextBlock Text="&lt; / &gt;"
+                                       FontSize="38"
+                                       HorizontalAlignment="Center"
+                                       Foreground="{DynamicResource CodePunctuationBrush}" />
+                            <TextBlock Classes="section-title"
+                                       HorizontalAlignment="Center"
+                                       Text="Здесь появится структура" />
+                            <TextBlock Classes="secondary"
+                                       HorizontalAlignment="Center"
+                                       TextAlignment="Center"
+                                       TextWrapping="Wrap"
+                                       Text="Введите адрес выше — мы загрузим страницу и разобьём её на элементы." />
+                        </StackPanel>
 
+                        <StackPanel IsVisible="{Binding HasNoResults}"
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"
+                                    Spacing="10">
+                            <TextBlock Classes="section-title"
+                                       HorizontalAlignment="Center"
+                                       Text="Ничего не найдено" />
+                            <TextBlock Classes="secondary"
+                                       Text="Попробуйте изменить поисковый запрос" />
+                            <Button Classes="subtle"
+                                    Content="Очистить поиск"
+                                    HorizontalAlignment="Center"
+                                    Click="ClearSearch_Click" />
+                        </StackPanel>
+                    </Grid>
+
+                    <Border Grid.Row="4"
+                            BorderBrush="{DynamicResource AppBorderBrush}"
+                            BorderThickness="0,1,0,0"
+                            Padding="12"
+                            IsVisible="{Binding HasData}">
+                        <Button Classes="subtle"
+                                Content="Экспорт"
+                                HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Center"
+                                IsEnabled="{Binding HasData}"
+                                ToolTip.Tip="Сохранить структуру в TXT, DOCX, HTML или Markdown"
+                                Click="Export_Click" />
+                    </Border>
+                </Grid>
+            </Border>
+
+            <GridSplitter x:Name="SidebarSplitter"
+                          Grid.Column="1"
+                          Width="8"
+                          HorizontalAlignment="Stretch"
+                          Background="Transparent"
+                          ResizeDirection="Columns" />
+
+            <!-- Рабочая область. -->
+            <Border x:Name="DetailsPanel" Classes="card" Grid.Column="2" Padding="16">
+                <Grid>
+                    <TabControl x:Name="MainTabs" IsVisible="{Binding HasData}">
+                        <TabItem Header="Обзор">
+                            <DockPanel Margin="0,16,0,0" LastChildFill="True">
+                                    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,12,*,12,*">
+                                        <Border Classes="metric" Grid.Column="0">
+                                            <StackPanel Spacing="4">
+                                                <TextBlock Classes="caption" Text="ВСЕГО ЭЛЕМЕНТОВ" />
+                                                <TextBlock Classes="page-title" Text="{Binding TotalTagCount}" />
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Classes="metric" Grid.Column="2">
+                                            <StackPanel Spacing="4">
+                                                <TextBlock Classes="caption" Text="ТИПОВ ТЕГОВ" />
+                                                <TextBlock Classes="page-title" Text="{Binding UniqueTagCount}" />
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Classes="metric" Grid.Column="4">
+                                            <StackPanel Spacing="4">
+                                                <TextBlock Classes="caption" Text="ВЫБРАННЫЙ ТЕГ" />
+                                                <TextBlock Classes="page-title"
+                                                           Text="{Binding SelectedTagOccurrences}"
+                                                           ToolTip.Tip="Количество таких элементов на странице" />
+                                            </StackPanel>
+                                        </Border>
+                                    </Grid>
+
+                                    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,16,2*" Height="430" Margin="0,16">
+                                        <Border Classes="card" Grid.Column="0" Padding="16">
+                                            <Grid RowDefinitions="Auto,*">
+                                                <StackPanel>
+                                                    <TextBlock Classes="section-title" Text="Распределение тегов" />
+                                                    <TextBlock Classes="caption"
+                                                               Margin="0,4,0,0"
+                                                               TextWrapping="Wrap"
+                                                               Text="Нажмите на сегмент, чтобы отфильтровать элементы" />
+                                                </StackPanel>
+                                                <lvc:PieChart x:CompileBindings="False"
+                                                              Grid.Row="1"
+                                                              Height="320"
+                                                              MinWidth="280"
+                                                              MaxWidth="420"
+                                                              Margin="0,8,0,0"
+                                                              HorizontalAlignment="Stretch"
+                                                              VerticalAlignment="Center"
+                                                              SeriesSource="{Binding CharData}"
+                                                              PointerPressed="PieChart_PointerPressed">
+                                                    <lvc:PieChart.SeriesTemplate>
+                                                        <DataTemplate x:CompileBindings="False">
+                                                            <lvc:XamlPieSeries SeriesName="{Binding Key}"
+                                                                               Values="{Binding Value}"
+                                                                               MaxRadialColumnWidth="65" />
+                                                        </DataTemplate>
+                                                    </lvc:PieChart.SeriesTemplate>
+                                                </lvc:PieChart>
+                                            </Grid>
+                                        </Border>
+
+                                        <Border Classes="card" Grid.Column="2" Padding="16">
+                                            <Grid RowDefinitions="Auto,*">
+                                                <StackPanel>
+                                                    <TextBlock Classes="section-title" Text="Популярные теги" />
+                                                    <TextBlock Classes="caption"
+                                                               Margin="0,4,0,0"
+                                                               Text="Доля от всех элементов страницы" />
+                                                </StackPanel>
+                                                <ScrollViewer Grid.Row="1"
+                                                              Margin="0,10,0,0"
+                                                              MaxHeight="340"
+                                                              VerticalScrollBarVisibility="Auto">
+                                                    <ItemsControl ItemsSource="{Binding AnalysisCharData}">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate x:DataType="model:TagStatistic">
+                                                                <Button Classes="link"
+                                                                        HorizontalAlignment="Stretch"
+                                                                        HorizontalContentAlignment="Stretch"
+                                                                        Click="TagStatistic_Click"
+                                                                        ToolTip.Tip="Показать элементы этого тега">
+                                                                    <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" Margin="0,5">
+                                                                        <TextBlock Text="{Binding Key}"
+                                                                                   FontWeight="SemiBold"
+                                                                                   Foreground="{DynamicResource CodeTagBrush}" />
+                                                                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                                                                            <TextBlock Text="{Binding Value}"
+                                                                                       FontWeight="SemiBold"
+                                                                                       Foreground="{DynamicResource PrimaryTextBrush}" />
+                                                                            <TextBlock Text="·"
+                                                                                       Foreground="{DynamicResource SecondaryTextBrush}" />
+                                                                            <TextBlock Text="{Binding DisplayPercentage}"
+                                                                                       Foreground="{DynamicResource SecondaryTextBrush}" />
+                                                                        </StackPanel>
+                                                                        <ProgressBar Grid.Row="1"
+                                                                                     Grid.ColumnSpan="2"
+                                                                                     Minimum="0"
+                                                                                     Maximum="100"
+                                                                                     Value="{Binding Percentage}"
+                                                                                     Height="4"
+                                                                                     Margin="0,7,0,0" />
+                                                                    </Grid>
+                                                                </Button>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </ScrollViewer>
+                                            </Grid>
+                                        </Border>
+                                    </Grid>
+
+                                    <Border Classes="card"
+                                            Padding="16"
+                                            MinHeight="0"
+                                            VerticalAlignment="Stretch"
+                                            IsVisible="{Binding HasSelectedChartData}">
+                                        <Grid RowDefinitions="Auto,*">
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <TextBlock Classes="section-title" Text="{Binding SelectedChartTitle}" />
+                                                <Button Grid.Column="1"
+                                                        Classes="link"
+                                                        Content="Сбросить"
+                                                        Click="ClearSearch_Click" />
+                                            </Grid>
+                                            <ListBox Classes="clean"
+                                                     Grid.Row="1"
+                                                     Margin="0,8,0,0"
+                                                     ItemsSource="{Binding SelectedCharData}"
+                                                     ItemTemplate="{StaticResource TagPreviewTemplate}"
+                                                     SelectionChanged="Tags_SelectionChanged"
+                                                     ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                                                     ScrollViewer.VerticalScrollBarVisibility="Auto" />
+                                        </Grid>
+                                    </Border>
+                            </DockPanel>
+                        </TabItem>
+
+                        <TabItem Header="Детали тега">
+                            <Grid Margin="0,16,0,0">
+                                <ScrollViewer IsVisible="{Binding HasSelectedTag}"
+                                              HorizontalScrollBarVisibility="Disabled"
+                                              VerticalScrollBarVisibility="Auto">
+                                    <StackPanel Spacing="16">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <StackPanel Spacing="5">
+                                                <TextBlock Classes="caption" Text="ВЫБРАННЫЙ ЭЛЕМЕНТ" />
+                                                <TextBlock FontSize="30"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource CodeTagBrush}"
+                                                           Text="{Binding SelectedTag.Name}" />
+                                                <StackPanel Orientation="Horizontal" Spacing="5">
+                                                    <TextBlock Classes="secondary" Text="На странице:" />
+                                                    <TextBlock Classes="secondary" Text="{Binding SelectedTagOccurrences}" />
+                                                </StackPanel>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
+                                                <Button Classes="subtle" Content="Копировать тег" Click="CopyTag_Click" />
+                                                <Button Classes="subtle"
+                                                        Content="Копировать значение"
+                                                        IsVisible="{Binding SelectedTag.Value, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                                        Click="CopyValue_Click" />
+                                            </StackPanel>
+                                        </Grid>
+
+                                        <Border Classes="card" Padding="16">
+                                            <StackPanel Spacing="12">
+                                                <StackPanel Orientation="Horizontal" Spacing="7">
+                                                    <TextBlock Classes="section-title" Text="Атрибуты" />
+                                                    <TextBlock Classes="caption"
+                                                               VerticalAlignment="Center"
+                                                               Text="{Binding SelectedTag.Atribute.Count}" />
+                                                </StackPanel>
+                                                <ItemsControl ItemsSource="{Binding SelectedTag.Atribute}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="model:Atribute">
+                                                            <Border Background="{DynamicResource SubtleBackgroundBrush}"
+                                                                    CornerRadius="7"
+                                                                    Padding="12,9"
+                                                                    Margin="0,0,0,6">
+                                                                <Grid ColumnDefinitions="Auto,Auto,*">
+                                                                    <TextBlock Text="{Binding Name}"
+                                                                               FontWeight="SemiBold"
+                                                                               Foreground="{DynamicResource CodeAttributeBrush}" />
+                                                                    <TextBlock Grid.Column="1" Margin="6,0" Text="=" />
+                                                                    <SelectableTextBlock Grid.Column="2"
+                                                                                         Text="{Binding DisplayValue}"
+                                                                                         TextWrapping="Wrap"
+                                                                                         Foreground="{DynamicResource CodeValueBrush}"
+                                                                                         IsVisible="{Binding !IsLink}" />
+                                                                    <Button Grid.Column="2"
+                                                                            Classes="link"
+                                                                            HorizontalAlignment="Stretch"
+                                                                            HorizontalContentAlignment="Left"
+                                                                            IsVisible="{Binding IsLink}"
+                                                                            ToolTip.Tip="{Binding DisplayValue}"
+                                                                            Click="AttributeLink_Click">
+                                                                        <TextBlock Text="{Binding DisplayValue}"
+                                                                                   TextWrapping="Wrap"
+                                                                                   Foreground="{DynamicResource CodeValueBrush}" />
+                                                                    </Button>
+                                                                </Grid>
+                                                            </Border>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                                <TextBlock Classes="secondary"
+                                                           Text="У этого элемента нет атрибутов"
+                                                           IsVisible="{Binding !SelectedTagHasAttributes}" />
+                                            </StackPanel>
+                                        </Border>
+
+                                        <Border Classes="card"
+                                                Padding="16"
+                                                IsVisible="{Binding SelectedTag.Value, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                            <StackPanel Spacing="10">
+                                                <TextBlock Classes="section-title" Text="Содержимое" />
+                                                <SelectableTextBlock Text="{Binding SelectedTag.Value}"
+                                                                     TextWrapping="Wrap"
+                                                                     LineHeight="22" />
+                                            </StackPanel>
+                                        </Border>
+
+                                        <Border Classes="card" Padding="16">
+                                            <StackPanel Spacing="12">
+                                                <TextBlock Classes="section-title" Text="Содержимое ссылки" />
+                                                <TextBlock Classes="secondary"
+                                                           TextWrapping="Wrap"
+                                                           Text="Нажмите на ссылку в атрибуте href или src, чтобы посмотреть её содержимое."
+                                                           IsVisible="{Binding LinkPreviewAddress, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+                                                <SelectableTextBlock Classes="caption"
+                                                                     Text="{Binding LinkPreviewAddress}"
+                                                                     TextWrapping="Wrap"
+                                                                     IsVisible="{Binding LinkPreviewAddress, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                                <ProgressBar Height="4"
+                                                             IsIndeterminate="True"
+                                                             IsVisible="{Binding IsLinkPreviewLoading}" />
+                                                <TextBlock Text="{Binding LinkPreviewError}"
+                                                           Foreground="{DynamicResource ErrorBrush}"
+                                                           TextWrapping="Wrap"
+                                                           IsVisible="{Binding HasLinkPreviewError}" />
+                                                <StackPanel Spacing="10" IsVisible="{Binding HasLinkPreview}">
+                                                    <TextBlock Text="{Binding SelectedLinkPreview.Kind}"
+                                                               FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource CodeTagBrush}" />
+                                                    <TextBlock Classes="secondary"
+                                                               Text="{Binding SelectedLinkPreview.Details}"
+                                                               TextWrapping="Wrap"
+                                                               IsVisible="{Binding SelectedLinkPreview.HasDetails}" />
+                                                    <Image Source="{Binding SelectedLinkPreview.Image}"
+                                                           MaxWidth="720"
+                                                           MaxHeight="360"
+                                                           Stretch="Uniform"
+                                                           HorizontalAlignment="Left"
+                                                           IsVisible="{Binding SelectedLinkPreview.HasImage}" />
+                                                    <SelectableTextBlock Text="{Binding SelectedLinkPreview.Text}"
+                                                                         TextWrapping="Wrap"
+                                                                         LineHeight="22"
+                                                                         IsVisible="{Binding SelectedLinkPreview.HasText}" />
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </Border>
+                                    </StackPanel>
+                                </ScrollViewer>
+
+                                <StackPanel IsVisible="{Binding !HasSelectedTag}"
+                                            HorizontalAlignment="Center"
+                                            VerticalAlignment="Center"
+                                            Spacing="8">
+                                    <TextBlock Classes="section-title" Text="Элемент не выбран" />
+                                    <TextBlock Classes="secondary" Text="Выберите тег в структуре слева" />
+                                </StackPanel>
+                            </Grid>
+                        </TabItem>
+
+                        <TabItem Header="Таблица">
+                            <Grid Margin="0,16,0,0" RowDefinitions="*,Auto">
+                                <TableView Grid.Row="0" ItemsSource="{Binding FilteredTags}">
+                                    <TableView.Columns>
+                                        <TableViewColumn Header="Тег" Width="130">
+                                            <TableViewColumn.CellTemplate>
+                                                <DataTemplate x:CompileBindings="False">
+                                                    <TextBlock Text="{Binding Name}"
+                                                               FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource CodeTagBrush}" />
+                                                </DataTemplate>
+                                            </TableViewColumn.CellTemplate>
+                                        </TableViewColumn>
+                                        <TableViewColumn Header="Атрибуты">
+                                            <TableViewColumn.CellTemplate>
+                                                <DataTemplate x:CompileBindings="False">
+                                                    <ItemsControl ItemsSource="{Binding Atribute}" VerticalAlignment="Center">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate x:CompileBindings="False">
+                                                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                                                    <TextBlock Text="{Binding Name}" Foreground="{DynamicResource CodeAttributeBrush}" />
+                                                                    <TextBlock Text="=" />
+                                                                    <TextBlock Text="{Binding Value}" Foreground="{DynamicResource CodeValueBrush}" />
+                                                                </StackPanel>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </DataTemplate>
+                                            </TableViewColumn.CellTemplate>
+                                        </TableViewColumn>
+                                        <TableViewColumn Header="Содержимое">
+                                            <TableViewColumn.CellTemplate>
+                                                <DataTemplate x:CompileBindings="False">
+                                                    <TextBlock Text="{Binding Value}" MaxLines="2" TextTrimming="CharacterEllipsis" />
+                                                </DataTemplate>
+                                            </TableViewColumn.CellTemplate>
+                                        </TableViewColumn>
+                                    </TableView.Columns>
+                                </TableView>
+                                <Grid Grid.Row="1" Margin="0,14,0,0" ColumnDefinitions="*,Auto">
+                                    <TextBlock Classes="caption"
+                                               VerticalAlignment="Center"
+                                               Text="Экспортируются элементы с учётом текущего фильтра" />
+                                    <Button Grid.Column="1"
+                                            Classes="primary"
+                                            Content="Экспорт текста"
+                                            IsEnabled="{Binding HasData}"
+                                            Click="Export_Click" />
+                                </Grid>
+                            </Grid>
+                        </TabItem>
+                    </TabControl>
+
+                    <StackPanel IsVisible="{Binding !HasData}"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                MaxWidth="360"
+                                Spacing="10">
+                        <TextBlock Classes="section-title"
+                                   HorizontalAlignment="Center"
+                                   FontSize="20"
+                                   Text="Статистика появится после анализа" />
+                        <TextBlock Classes="secondary"
+                                   TextAlignment="Center"
+                                   TextWrapping="Wrap"
+                                   Text="Диаграмма распределения, рейтинг популярных тегов и подробности каждого элемента будут доступны здесь." />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Блокирует только рабочую область, оставляя заголовок доступным. -->
+            <Border Grid.RowSpan="3"
+                    Grid.ColumnSpan="3"
+                    ZIndex="100"
+                    Background="{DynamicResource OverlayBrush}"
+                    IsVisible="{Binding IsBusy}"
+                    IsHitTestVisible="True">
+                <Border Classes="card"
+                        Width="380"
+                        MaxWidth="440"
+                        Padding="28"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center">
+                    <StackPanel Spacing="14">
+                        <TextBlock Classes="section-title"
+                                   FontSize="20"
+                                   HorizontalAlignment="Center"
+                                   Text="Анализируем страницу" />
+                        <TextBlock Classes="secondary"
+                                   HorizontalAlignment="Center"
+                                   TextAlignment="Center"
+                                   TextWrapping="Wrap"
+                                   Text="{Binding SiteAddress}" />
+                        <ProgressBar IsIndeterminate="True" Height="5" />
+                        <TextBlock Classes="caption"
+                                   HorizontalAlignment="Center"
+                                   Text="Загрузка может занять несколько секунд" />
+                    </StackPanel>
+                </Border>
+            </Border>
         </Grid>
-        
-
     </Grid>
 </UserControl>

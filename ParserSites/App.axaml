@@ -1,11 +1,10 @@
-﻿<Application xmlns="https://github.com/avaloniaui"
+<Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="using:ParserSites"
-             x:Class="ParserSites.App"
              xmlns:converters="using:ParserSites.Converters"
+             x:Class="ParserSites.App"
              RequestedThemeVariant="Default">
-             <!-- "Default" ThemeVariant follows system theme variant. "Dark" or "Light" are other available options. -->
-
+    <!-- Default сохраняет автоматическое переключение вслед за темой системы. -->
     <Application.DataTemplates>
         <local:ViewLocator />
     </Application.DataTemplates>
@@ -15,7 +14,43 @@
     </Application.Styles>
 
     <Application.Resources>
-        <converters:DepthToMarginConverter x:Key="DepthMargin" />
-    </Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="AppBackgroundBrush" Color="#F4F6FA" />
+                    <SolidColorBrush x:Key="CardBackgroundBrush" Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="SubtleBackgroundBrush" Color="#F0F3F8" />
+                    <SolidColorBrush x:Key="AppBorderBrush" Color="#DDE3EC" />
+                    <SolidColorBrush x:Key="PrimaryTextBrush" Color="#182130" />
+                    <SolidColorBrush x:Key="SecondaryTextBrush" Color="#667085" />
+                    <SolidColorBrush x:Key="AccentButtonBrush" Color="#2563EB" />
+                    <SolidColorBrush x:Key="CodeTagBrush" Color="#0F766E" />
+                    <SolidColorBrush x:Key="CodeAttributeBrush" Color="#7C3AED" />
+                    <SolidColorBrush x:Key="CodeValueBrush" Color="#B45309" />
+                    <SolidColorBrush x:Key="CodePunctuationBrush" Color="#64748B" />
+                    <SolidColorBrush x:Key="SuccessBrush" Color="#047857" />
+                    <SolidColorBrush x:Key="ErrorBrush" Color="#B91C1C" />
+                    <SolidColorBrush x:Key="OverlayBrush" Color="#660F172A" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="AppBackgroundBrush" Color="#0F141B" />
+                    <SolidColorBrush x:Key="CardBackgroundBrush" Color="#171D26" />
+                    <SolidColorBrush x:Key="SubtleBackgroundBrush" Color="#202835" />
+                    <SolidColorBrush x:Key="AppBorderBrush" Color="#303B4B" />
+                    <SolidColorBrush x:Key="PrimaryTextBrush" Color="#F3F6FA" />
+                    <SolidColorBrush x:Key="SecondaryTextBrush" Color="#9AA7B8" />
+                    <SolidColorBrush x:Key="AccentButtonBrush" Color="#3B82F6" />
+                    <SolidColorBrush x:Key="CodeTagBrush" Color="#67E8F9" />
+                    <SolidColorBrush x:Key="CodeAttributeBrush" Color="#C4B5FD" />
+                    <SolidColorBrush x:Key="CodeValueBrush" Color="#FDBA74" />
+                    <SolidColorBrush x:Key="CodePunctuationBrush" Color="#94A3B8" />
+                    <SolidColorBrush x:Key="SuccessBrush" Color="#34D399" />
+                    <SolidColorBrush x:Key="ErrorBrush" Color="#F87171" />
+                    <SolidColorBrush x:Key="OverlayBrush" Color="#99000000" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
 
+            <converters:DepthToMarginConverter x:Key="DepthMargin" />
+        </ResourceDictionary>
+    </Application.Resources>
 </Application>

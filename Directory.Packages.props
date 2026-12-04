@@ -1,4 +1,4 @@
-﻿<Project>
+<Project>
   <!-- https://learn.microsoft.com/en-us/nuget/consume-packages/central-package-management -->
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
@@ -17,7 +17,6 @@
     <PackageVersion Include="Avalonia.Browser" Version="12.1.4" />
     <PackageVersion Include="Avalonia.Android" Version="12.1.4" />
     <PackageVersion Include="AvaloniaUI.DiagnosticsSupport" Version="2.2.3" />
-    <PackageVersion Include="ClosedXML" Version="0.105.1" />
     <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageVersion Include="LiveChartsCore.SkiaSharpView.Avalonia" Version="2.2.0" />
     <PackageVersion Include="Microsoft.Playwright" Version="1.64.1" />
