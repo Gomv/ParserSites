@@ -113,6 +113,26 @@ public partial class MainView : UserControl
         StartAnalysis();
     }
 
+    private async void Cookies_Click(object? sender, RoutedEventArgs e)
+    {
+        if (ViewModel is not { } vm || vm.IsBusy)
+            return;
+
+        if (TopLevel.GetTopLevel(this) is not Window owner)
+        {
+            vm.ErrorMessage = "Окно cookies доступно только в оконной версии приложения.";
+            return;
+        }
+
+        var cookiesWindow = new CookiesWindow
+        {
+            DataContext = vm
+        };
+
+        await cookiesWindow.ShowDialog(owner);
+        vm.SynchronizeCookies();
+    }
+
     private void SiteAddress_KeyDown(object? sender, KeyEventArgs e)
     {
         if (e.Key != Key.Enter)
@@ -161,25 +181,57 @@ public partial class MainView : UserControl
             return;
         }
 
+        IReadOnlyList<CookieEntry> cookies;
+        try
+        {
+            cookies = vm.GetCookiesForAnalysis();
+        }
+        catch (InvalidOperationException exception)
+        {
+            vm.ErrorMessage = exception.Message;
+            return;
+        }
+
         CancelLinkPreview();
         CancelNavigationTimeout();
         _parsersSites.Stop();
-        _navigationVersion++;
+        var reloadCurrentPage = _activeNavigationRequest is not null
+            && Uri.Compare(
+                _activeNavigationRequest,
+                uri,
+                UriComponents.HttpRequestUrl,
+                UriFormat.SafeUnescaped,
+                StringComparison.OrdinalIgnoreCase) == 0;
+        var navigationVersion = ++_navigationVersion;
         _navigationHandled = false;
         _activeNavigationRequest = uri;
-        _navigationTimeout = new CancellationTokenSource();
 
         vm.Clear();
-        vm.SiteAddress = uri.AbsoluteUri;
+        vm.AnalysisAddress = uri.AbsoluteUri;
         vm.ErrorMessage = null;
-        vm.StatusMessage = $"Загружаем {uri.Host}…";
+        vm.StatusMessage = cookies.Count == 0
+            ? $"Загружаем {uri.Host}…"
+            : $"Загружаем {uri.Host} с cookies…";
         vm.IsBusy = true;
 
-        _ = FailNavigationAfterTimeout(_navigationVersion, _navigationTimeout.Token);
+        _navigationTimeout = new CancellationTokenSource();
+        _ = FailNavigationAfterTimeout(navigationVersion, _navigationTimeout.Token);
 
         try
         {
-            _parsersSites.Navigate(uri);
+            if (cookies.Count > 0)
+            {
+                var cookieManager = _parsersSites.TryGetCookieManager()
+                    ?? throw new InvalidOperationException("Менеджер cookies встроенного браузера недоступен.");
+
+                foreach (var cookie in cookies)
+                    cookieManager.AddOrUpdateCookie(ParserSites.Classes.WebViewCookieMapper.ToSystemNetCookie(cookie, uri));
+            }
+
+            if (reloadCurrentPage)
+                _parsersSites.Refresh();
+            else
+                _parsersSites.Navigate(uri);
         }
         catch (Exception exception)
         {
@@ -226,9 +278,6 @@ public partial class MainView : UserControl
         if (_navigationHandled)
             return;
 
-        if (_activeNavigationRequest is not null && e.Request != _activeNavigationRequest)
-            return;
-
         _navigationHandled = true;
         CancelNavigationTimeout();
 
@@ -244,6 +293,9 @@ public partial class MainView : UserControl
 
             var tags = await Task.Run(() => AnalysisText(html));
             vm.SetAnalysisResult(tags);
+
+            if ((e.Request ?? _activeNavigationRequest) is { } request)
+                await CaptureCookies(vm, webView, request);
         }
         catch (Exception exception)
         {
@@ -253,6 +305,32 @@ public partial class MainView : UserControl
         finally
         {
             vm.IsBusy = false;
+        }
+    }
+
+    private static async Task CaptureCookies(MainViewModel vm, NativeWebView webView, Uri request)
+    {
+        try
+        {
+            var cookieManager = webView.TryGetCookieManager();
+            if (cookieManager is null)
+            {
+                vm.StatusMessage += "; менеджер cookies недоступен";
+                return;
+            }
+
+            var browserCookies = await cookieManager.GetCookiesAsync();
+            var siteCookies = browserCookies
+                .Where(cookie => ParserSites.Classes.WebViewCookieMapper.AppliesToRequest(cookie, request))
+                .Select(ParserSites.Classes.WebViewCookieMapper.ToCookieEntry)
+                .ToList();
+
+            var addedCount = vm.MergeCookies(siteCookies);
+            vm.StatusMessage += $"; добавлено cookies: {addedCount}";
+        }
+        catch (Exception)
+        {
+            vm.StatusMessage += "; не удалось получить cookies";
         }
     }
 
@@ -557,7 +635,12 @@ public partial class MainView : UserControl
     private void ClearAll_Click(object? sender, RoutedEventArgs e)
     {
         CancelLinkPreview();
-        ViewModel?.Clear();
+
+        if (ViewModel is { } vm)
+        {
+            vm.Clear();
+            vm.ClearCookies();
+        }
     }
 
     private async void CopyTag_Click(object? sender, RoutedEventArgs e)
@@ -576,6 +659,11 @@ public partial class MainView : UserControl
             return;
 
         await CopyTextAsync(value.ToString(), "Содержимое скопировано в буфер обмена");
+    }
+
+    private void ToggleLinkPreviewText_Click(object? sender, RoutedEventArgs e)
+    {
+        ViewModel?.ToggleLinkPreviewText();
     }
 
     private async Task CopyTextAsync(string? text, string successMessage)
@@ -605,7 +693,7 @@ public partial class MainView : UserControl
 
         CancelLinkPreview();
 
-        if (!TryNormalizeAddress(vm.SiteAddress, out var baseUri) || baseUri is null
+        if (!TryNormalizeAddress(vm.AnalysisAddress ?? vm.SiteAddress, out var baseUri) || baseUri is null
             || !Uri.TryCreate(baseUri, attribute.DisplayValue, out var uri)
             || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
         {
@@ -700,18 +788,20 @@ public partial class MainView : UserControl
             else
                 text = text.Trim();
 
-            var truncated = text.Length > 400;
-            if (truncated)
-                text = text[..400].TrimEnd() + "…";
+            var fullText = text;
+            var truncated = fullText.Length > 400;
+            var previewText = truncated
+                ? fullText[..400].TrimEnd() + "…"
+                : fullText;
 
             return new LinkPreview
             {
                 Url = responseUri.AbsoluteUri,
                 Kind = isHtml ? "HTML-документ" : "Текст",
-                Text = text,
-                Details = truncated
-                    ? "Показаны первые 400 символов. " + BuildFileDetails(mediaType, bytes.LongLength, responseUri)
-                    : BuildFileDetails(mediaType, bytes.LongLength, responseUri)
+                Text = previewText,
+                FullText = fullText,
+                IsTextTruncated = truncated,
+                Details = BuildFileDetails(mediaType, bytes.LongLength, responseUri)
             };
         }
 

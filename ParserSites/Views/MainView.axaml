@@ -176,7 +176,7 @@
             <!-- Панель загрузки и структуры документа. -->
             <Border x:Name="SidebarPanel" Classes="card" Grid.Column="0">
                 <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
-                    <Grid Grid.Row="0" Margin="16" RowDefinitions="Auto,Auto,Auto">
+                    <Grid Grid.Row="0" Margin="16" RowDefinitions="Auto,Auto,Auto,Auto">
                         <TextBlock Classes="section-title" Text="Адрес страницы" />
                         <Grid Grid.Row="1" Margin="0,10,0,0" ColumnDefinitions="*,10,Auto">
                             <TextBox x:Name="SiteAddress"
@@ -192,7 +192,16 @@
                                     ToolTip.Tip="Запустить анализ (Enter)"
                                     Click="Analyze_Click" />
                         </Grid>
-                        <TextBlock Grid.Row="2"
+                        <Button Grid.Row="2"
+                                Classes="subtle"
+                                Margin="0,10,0,0"
+                                HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Center"
+                                Content="{Binding CookiesButtonText}"
+                                IsEnabled="{Binding !IsBusy}"
+                                ToolTip.Tip="Добавить cookies авторизованной сессии"
+                                Click="Cookies_Click" />
+                        <TextBlock Grid.Row="3"
                                    Margin="2,8,0,0"
                                    Text="{Binding ErrorMessage}"
                                    Foreground="{DynamicResource ErrorBrush}"
@@ -549,7 +558,7 @@
                                                                FontWeight="SemiBold"
                                                                Foreground="{DynamicResource CodeTagBrush}" />
                                                     <TextBlock Classes="secondary"
-                                                               Text="{Binding SelectedLinkPreview.Details}"
+                                                               Text="{Binding LinkPreviewDisplayDetails}"
                                                                TextWrapping="Wrap"
                                                                IsVisible="{Binding SelectedLinkPreview.HasDetails}" />
                                                     <Image Source="{Binding SelectedLinkPreview.Image}"
@@ -558,10 +567,15 @@
                                                            Stretch="Uniform"
                                                            HorizontalAlignment="Left"
                                                            IsVisible="{Binding SelectedLinkPreview.HasImage}" />
-                                                    <SelectableTextBlock Text="{Binding SelectedLinkPreview.Text}"
+                                                    <SelectableTextBlock Text="{Binding LinkPreviewDisplayText}"
                                                                          TextWrapping="Wrap"
                                                                          LineHeight="22"
                                                                          IsVisible="{Binding SelectedLinkPreview.HasText}" />
+                                                    <Button Classes="link"
+                                                            Content="{Binding LinkPreviewExpandButtonText}"
+                                                            HorizontalAlignment="Right"
+                                                            IsVisible="{Binding CanExpandLinkPreviewText}"
+                                                            Click="ToggleLinkPreviewText_Click" />
                                                 </StackPanel>
                                             </StackPanel>
                                         </Border>

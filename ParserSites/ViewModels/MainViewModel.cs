@@ -31,6 +31,8 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty]
     public partial string SiteAddress { get; set; } = string.Empty;
 
+    public string? AnalysisAddress { get; set; }
+
     [ObservableProperty]
     public partial string SearchText { get; set; } = string.Empty;
 
@@ -112,6 +114,7 @@ public partial class MainViewModel : ViewModelBase
 
     partial void OnSelectedLinkPreviewChanged(LinkPreview? value)
     {
+        ResetLinkPreviewTextExpansion();
         OnPropertyChanged(nameof(HasLinkPreview));
     }
 
@@ -227,6 +230,7 @@ public partial class MainViewModel : ViewModelBase
         TotalTagCount = 0;
         UniqueTagCount = 0;
         SelectedChartTitle = "Элементы выбранного тега";
+        AnalysisAddress = null;
         ErrorMessage = null;
         StatusMessage = "Введите адрес сайта, чтобы начать анализ";
 

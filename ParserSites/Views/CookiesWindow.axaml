@@ -1,0 +1,195 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="using:ParserSites.ViewModels"
+        xmlns:model="using:ParserSites.Model"
+        mc:Ignorable="d"
+        x:Class="ParserSites.Views.CookiesWindow"
+        x:DataType="vm:MainViewModel"
+        Title="Cookies для анализа"
+        Width="1240"
+        Height="650"
+        MinWidth="860"
+        MinHeight="480"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource AppBackgroundBrush}">
+    <Window.Styles>
+        <Style Selector="TextBlock.section-title">
+            <Setter Property="FontSize" Value="20" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+        </Style>
+        <Style Selector="TextBlock.secondary">
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
+        </Style>
+        <Style Selector="Button.primary">
+            <Setter Property="MinHeight" Value="38" />
+            <Setter Property="Padding" Value="20,8" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Background" Value="{DynamicResource AccentButtonBrush}" />
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="Button.subtle">
+            <Setter Property="MinHeight" Value="38" />
+            <Setter Property="Padding" Value="16,8" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Background" Value="{DynamicResource SubtleBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AppBorderBrush}" />
+        </Style>
+        <Style Selector="TextBox.cookie-cell">
+            <Setter Property="MinHeight" Value="38" />
+            <Setter Property="Padding" Value="9,5" />
+            <Setter Property="CornerRadius" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AppBorderBrush}" />
+            <Setter Property="BorderThickness" Value="0,0,1,1" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="ComboBox.cookie-cell">
+            <Setter Property="MinHeight" Value="38" />
+            <Setter Property="Margin" Value="2" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+        </Style>
+    </Window.Styles>
+
+    <Grid Margin="24" RowDefinitions="Auto,Auto,*,Auto,Auto">
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
+            <StackPanel Spacing="6">
+                <TextBlock Classes="section-title" Text="Cookies для авторизованного анализа" />
+                <TextBlock Classes="secondary"
+                           Text="Добавьте cookies сессии для сайта, указанного на главном экране." />
+            </StackPanel>
+            <Button Grid.Column="1"
+                    Classes="subtle"
+                    Content="Очистить"
+                    VerticalAlignment="Top"
+                    Click="ClearCookies_Click" />
+        </Grid>
+
+        <TextBlock Grid.Row="1"
+                   Classes="secondary"
+                   Margin="0,14,0,12"
+                   TextWrapping="Wrap"
+                   Text="Ввод в последней строке создаёт новую пустую строку. Delete — удалить выбранную строку, Ctrl+V — вставить cookies из буфера обмена." />
+
+        <Border Grid.Row="2"
+                Background="{DynamicResource CardBackgroundBrush}"
+                BorderBrush="{DynamicResource AppBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="8"
+                ClipToBounds="True">
+            <Grid RowDefinitions="Auto,*">
+                <ScrollViewer x:Name="CookiesHeaderScroller"
+                              Background="{DynamicResource SubtleBackgroundBrush}"
+                              HorizontalScrollBarVisibility="Hidden"
+                              VerticalScrollBarVisibility="Disabled">
+                    <Grid x:Name="CookiesHeaderGrid"
+                          Width="1160"
+                          HorizontalAlignment="Left"
+                          Background="{DynamicResource SubtleBackgroundBrush}"
+                          ColumnDefinitions="160,250,180,100,160,90,90,130">
+                        <TextBlock Padding="10" FontWeight="SemiBold" Text="Name" />
+                        <TextBlock Grid.Column="1" Padding="10" FontWeight="SemiBold" Text="Value" />
+                        <TextBlock Grid.Column="2" Padding="10" FontWeight="SemiBold" Text="Domain" />
+                        <TextBlock Grid.Column="3" Padding="10" FontWeight="SemiBold" Text="Path" />
+                        <TextBlock Grid.Column="4" Padding="10" FontWeight="SemiBold" Text="Expires" />
+                        <TextBlock Grid.Column="5" Padding="10" FontWeight="SemiBold" Text="HttpOnly" />
+                        <TextBlock Grid.Column="6" Padding="10" FontWeight="SemiBold" Text="Secure" />
+                        <TextBlock Grid.Column="7" Padding="10" FontWeight="SemiBold" Text="SameSite" />
+                    </Grid>
+                </ScrollViewer>
+
+                <ScrollViewer x:Name="CookiesBodyScroller"
+                              Grid.Row="1"
+                              HorizontalScrollBarVisibility="Auto"
+                              VerticalScrollBarVisibility="Auto"
+                              SizeChanged="CookiesBodyScroller_SizeChanged"
+                              ScrollChanged="CookiesBodyScroller_ScrollChanged">
+                    <ItemsControl x:Name="CookiesRows"
+                                  Width="1160"
+                                  HorizontalAlignment="Left"
+                                  ItemsSource="{Binding Cookies}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="model:CookieEntry">
+                                <Border Background="Transparent" PointerPressed="CookieRow_PointerPressed">
+                                    <Grid ColumnDefinitions="160,250,180,100,160,90,90,130">
+                                        <TextBox Classes="cookie-cell"
+                                                 Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                 PlaceholderText="session_id"
+                                                 TextChanged="CookieCell_TextChanged"
+                                                 GotFocus="CookieCell_GotFocus" />
+                                        <TextBox Grid.Column="1"
+                                                 Classes="cookie-cell"
+                                                 Text="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                 PlaceholderText="Значение"
+                                                 AcceptsReturn="True"
+                                                 TextWrapping="Wrap"
+                                                 MaxHeight="140"
+                                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                                 ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                                 TextChanged="CookieCell_TextChanged"
+                                                 GotFocus="CookieCell_GotFocus" />
+                                        <TextBox Grid.Column="2"
+                                                 Classes="cookie-cell"
+                                                 Text="{Binding Domain, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                 PlaceholderText="Текущий сайт"
+                                                 TextChanged="CookieCell_TextChanged"
+                                                 GotFocus="CookieCell_GotFocus" />
+                                        <TextBox Grid.Column="3"
+                                                 Classes="cookie-cell"
+                                                 Text="{Binding Path, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                 PlaceholderText="/"
+                                                 TextChanged="CookieCell_TextChanged"
+                                                 GotFocus="CookieCell_GotFocus" />
+                                        <TextBox Grid.Column="4"
+                                                 Classes="cookie-cell"
+                                                 Text="{Binding Expires, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                 PlaceholderText="Session"
+                                                 TextChanged="CookieCell_TextChanged"
+                                                 GotFocus="CookieCell_GotFocus" />
+                                        <CheckBox Grid.Column="5"
+                                                  Margin="0,0,0,1"
+                                                  HorizontalAlignment="Center"
+                                                  VerticalAlignment="Stretch"
+                                                  IsChecked="{Binding HttpOnly, Mode=TwoWay}"
+                                                  GotFocus="CookieCell_GotFocus" />
+                                        <CheckBox Grid.Column="6"
+                                                  Margin="0,0,0,1"
+                                                  HorizontalAlignment="Center"
+                                                  VerticalAlignment="Stretch"
+                                                  IsChecked="{Binding Secure, Mode=TwoWay}"
+                                                  GotFocus="CookieCell_GotFocus" />
+                                        <ComboBox Grid.Column="7"
+                                                  Classes="cookie-cell"
+                                                  ItemsSource="{Binding SameSiteOptions}"
+                                                  SelectedItem="{Binding SameSite, Mode=TwoWay}"
+                                                  GotFocus="CookieCell_GotFocus" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Grid>
+        </Border>
+
+        <TextBlock x:Name="CookiePasteStatus"
+                   Grid.Row="3"
+                   Classes="secondary"
+                   Margin="2,10,0,0"
+                   MinHeight="18"
+                   TextWrapping="Wrap" />
+
+        <Grid Grid.Row="4" Margin="0,16,0,0" ColumnDefinitions="*,Auto">
+            <TextBlock Classes="secondary"
+                       VerticalAlignment="Center"
+                       Text="Незаполненный Domain и Path автоматически заменяются на домен сайта и /." />
+            <Button Grid.Column="1"
+                    Classes="primary"
+                    Content="Готово"
+                    Click="CloseCookies_Click" />
+        </Grid>
+    </Grid>
+</Window>

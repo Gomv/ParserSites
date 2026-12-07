@@ -13,11 +13,17 @@ public sealed class LinkPreview
 
     public string? Text { get; init; }
 
+    public string? FullText { get; init; }
+
+    public bool IsTextTruncated { get; init; }
+
     public Bitmap? Image { get; init; }
 
     public string? Details { get; init; }
 
     public bool HasText => !string.IsNullOrWhiteSpace(Text);
+
+    public bool CanExpandText => IsTextTruncated && !string.IsNullOrWhiteSpace(FullText);
 
     public bool HasImage => Image is not null;
 
