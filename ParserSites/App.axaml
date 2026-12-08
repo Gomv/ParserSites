@@ -1,16 +1,12 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:local="using:ParserSites"
              xmlns:converters="using:ParserSites.Converters"
              x:Class="ParserSites.App"
              RequestedThemeVariant="Default">
     <!-- Default сохраняет автоматическое переключение вслед за темой системы. -->
-    <Application.DataTemplates>
-        <local:ViewLocator />
-    </Application.DataTemplates>
-
     <Application.Styles>
         <FluentTheme />
+        <StyleInclude Source="avares://ParserSites/Styles/Controls.axaml" />
     </Application.Styles>
 
     <Application.Resources>
@@ -49,8 +45,6 @@
                     <SolidColorBrush x:Key="OverlayBrush" Color="#99000000" />
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
-
-            <converters:DepthToMarginConverter x:Key="DepthMargin" />
         </ResourceDictionary>
     </Application.Resources>
 </Application>

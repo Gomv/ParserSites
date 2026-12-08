@@ -1,3 +1,4 @@
+using CommunityToolkit.Mvvm.ComponentModel;
 using ParserSites.Model;
 using System;
 using System.Collections.Generic;
@@ -6,16 +7,18 @@ using System.Linq;
 
 namespace ParserSites.ViewModels;
 
-public partial class MainViewModel
+public sealed class CookiesViewModel : ObservableObject
 {
-    public MainViewModel()
+    public CookiesViewModel()
     {
         SynchronizeCookies();
     }
 
-    public ObservableCollection<CookieEntry> Cookies { get; } = [];
+    public string? SiteAddress { get; set; }
 
-    public int CookieCount => Cookies.Count(cookie => !cookie.IsEmpty);
+    public ObservableCollection<CookieEntry> Entries { get; } = [];
+
+    public int CookieCount => Entries.Count(cookie => !cookie.IsEmpty);
 
     public string CookiesButtonText => CookieCount == 0
         ? "Добавить cookies"
@@ -23,20 +26,20 @@ public partial class MainViewModel
 
     public void SynchronizeCookies()
     {
-        var savedCookies = Cookies.Where(cookie => !cookie.IsEmpty).ToList();
+        var savedCookies = Entries.Where(cookie => !cookie.IsEmpty).ToList();
 
-        Cookies.Clear();
+        Entries.Clear();
         foreach (var cookie in savedCookies)
-            Cookies.Add(cookie);
+            Entries.Add(cookie);
 
-        Cookies.Add(new CookieEntry());
+        Entries.Add(new CookieEntry());
         OnPropertyChanged(nameof(CookieCount));
         OnPropertyChanged(nameof(CookiesButtonText));
     }
 
     public IReadOnlyList<CookieEntry> GetCookiesForAnalysis()
     {
-        var cookies = Cookies.Where(cookie => !cookie.IsEmpty).ToList();
+        var cookies = Entries.Where(cookie => !cookie.IsEmpty).ToList();
 
         if (cookies.Any(cookie => string.IsNullOrWhiteSpace(cookie.Name)))
             throw new InvalidOperationException("У одной из cookies не заполнено поле Name.");
@@ -46,13 +49,13 @@ public partial class MainViewModel
 
     public void ClearCookies()
     {
-        Cookies.Clear();
+        Entries.Clear();
         SynchronizeCookies();
     }
 
     public int MergeCookies(IEnumerable<CookieEntry> cookies)
     {
-        var mergedCookies = Cookies.Where(cookie => !cookie.IsEmpty).ToList();
+        var mergedCookies = Entries.Where(cookie => !cookie.IsEmpty).ToList();
         var addedCount = 0;
 
         foreach (var cookie in cookies.Where(cookie => !cookie.IsEmpty))
@@ -69,9 +72,9 @@ public partial class MainViewModel
             addedCount++;
         }
 
-        Cookies.Clear();
+        Entries.Clear();
         foreach (var cookie in mergedCookies)
-            Cookies.Add(cookie);
+            Entries.Add(cookie);
 
         SynchronizeCookies();
         return addedCount;

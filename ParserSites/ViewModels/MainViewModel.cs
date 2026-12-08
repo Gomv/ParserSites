@@ -6,7 +6,7 @@ using System.Linq;
 
 namespace ParserSites.ViewModels;
 
-public partial class MainViewModel : ViewModelBase
+public partial class MainViewModel : ObservableObject
 {
     private string? _selectedGroupName;
 
@@ -14,38 +14,50 @@ public partial class MainViewModel : ViewModelBase
     public partial List<Tag<object>> GetSite { get; set; } = [];
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasNoResults))]
     public partial List<Tag<object>> FilteredTags { get; set; } = [];
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSelectedTag))]
+    [NotifyPropertyChangedFor(nameof(SelectedTagHasAttributes))]
+    [NotifyPropertyChangedFor(nameof(SelectedTagOccurrences))]
     public partial Tag<object>? SelectedTag { get; set; }
 
     [ObservableProperty]
     public partial List<object> CharData { get; set; } = [];
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSelectedChartData))]
     public partial List<Tag<object>> SelectedCharData { get; set; } = [];
 
     [ObservableProperty]
     public partial List<TagStatistic> AnalysisCharData { get; set; } = [];
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanAnalyze))]
     public partial string SiteAddress { get; set; } = string.Empty;
 
     public string? AnalysisAddress { get; set; }
+
+    public CookiesViewModel Cookies { get; } = new();
 
     [ObservableProperty]
     public partial string SearchText { get; set; } = string.Empty;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanAnalyze))]
     public partial bool IsBusy { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasError))]
     public partial string? ErrorMessage { get; set; }
 
     [ObservableProperty]
     public partial string StatusMessage { get; set; } = "Введите адрес сайта, чтобы начать анализ";
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasData))]
+    [NotifyPropertyChangedFor(nameof(HasNoResults))]
     public partial int TotalTagCount { get; set; }
 
     [ObservableProperty]
@@ -55,12 +67,17 @@ public partial class MainViewModel : ViewModelBase
     public partial string SelectedChartTitle { get; set; } = "Элементы выбранного тега";
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasLinkPreview))]
+    [NotifyPropertyChangedFor(nameof(LinkPreviewDisplayText))]
+    [NotifyPropertyChangedFor(nameof(LinkPreviewDisplayDetails))]
+    [NotifyPropertyChangedFor(nameof(CanExpandLinkPreviewText))]
     public partial LinkPreview? SelectedLinkPreview { get; set; }
 
     [ObservableProperty]
     public partial string? LinkPreviewAddress { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasLinkPreviewError))]
     public partial string? LinkPreviewError { get; set; }
 
     [ObservableProperty]
@@ -91,36 +108,16 @@ public partial class MainViewModel : ViewModelBase
     partial void OnSiteAddressChanged(string value)
     {
         ErrorMessage = null;
-        OnPropertyChanged(nameof(CanAnalyze));
-    }
-
-    partial void OnIsBusyChanged(bool value)
-    {
-        OnPropertyChanged(nameof(CanAnalyze));
-    }
-
-    partial void OnErrorMessageChanged(string? value)
-    {
-        OnPropertyChanged(nameof(HasError));
     }
 
     partial void OnSelectedTagChanged(Tag<object>? value)
     {
         ResetLinkPreview();
-        OnPropertyChanged(nameof(HasSelectedTag));
-        OnPropertyChanged(nameof(SelectedTagHasAttributes));
-        OnPropertyChanged(nameof(SelectedTagOccurrences));
     }
 
     partial void OnSelectedLinkPreviewChanged(LinkPreview? value)
     {
         ResetLinkPreviewTextExpansion();
-        OnPropertyChanged(nameof(HasLinkPreview));
-    }
-
-    partial void OnLinkPreviewErrorChanged(string? value)
-    {
-        OnPropertyChanged(nameof(HasLinkPreviewError));
     }
 
     partial void OnSearchTextChanged(string value)
@@ -131,15 +128,9 @@ public partial class MainViewModel : ViewModelBase
             _selectedGroupName = null;
             SelectedCharData = [];
             SelectedChartTitle = "Элементы выбранного тега";
-            OnPropertyChanged(nameof(HasSelectedChartData));
         }
 
         ApplyFilter();
-    }
-
-    partial void OnFilteredTagsChanged(List<Tag<object>> value)
-    {
-        OnPropertyChanged(nameof(HasNoResults));
     }
 
     public void SetAnalysisResult(IReadOnlyCollection<Tag<object>> tags)
@@ -180,10 +171,6 @@ public partial class MainViewModel : ViewModelBase
         SelectedChartTitle = "Элементы выбранного тега";
         ErrorMessage = null;
         StatusMessage = $"Готово: найдено {TotalTagCount} элементов";
-
-        OnPropertyChanged(nameof(HasData));
-        OnPropertyChanged(nameof(HasNoResults));
-        OnPropertyChanged(nameof(HasSelectedChartData));
     }
 
     public void SelectTagGroup(string tagName)
@@ -199,7 +186,6 @@ public partial class MainViewModel : ViewModelBase
             .Where(tag => tag.Name.Equals(tagName, StringComparison.OrdinalIgnoreCase))
             .ToList();
         SelectedChartTitle = $"Элементы <{tagName}> · {SelectedCharData.Count}";
-        OnPropertyChanged(nameof(HasSelectedChartData));
     }
 
     public void ClearFilter()
@@ -213,7 +199,6 @@ public partial class MainViewModel : ViewModelBase
 
         SelectedCharData = [];
         SelectedChartTitle = "Элементы выбранного тега";
-        OnPropertyChanged(nameof(HasSelectedChartData));
     }
 
     public void Clear()
@@ -233,10 +218,6 @@ public partial class MainViewModel : ViewModelBase
         AnalysisAddress = null;
         ErrorMessage = null;
         StatusMessage = "Введите адрес сайта, чтобы начать анализ";
-
-        OnPropertyChanged(nameof(HasData));
-        OnPropertyChanged(nameof(HasNoResults));
-        OnPropertyChanged(nameof(HasSelectedChartData));
     }
 
     public void ResetLinkPreview()

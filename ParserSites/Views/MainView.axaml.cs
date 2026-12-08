@@ -124,13 +124,14 @@ public partial class MainView : UserControl
             return;
         }
 
+        vm.Cookies.SiteAddress = vm.SiteAddress;
         var cookiesWindow = new CookiesWindow
         {
-            DataContext = vm
+            DataContext = vm.Cookies
         };
 
         await cookiesWindow.ShowDialog(owner);
-        vm.SynchronizeCookies();
+        vm.Cookies.SynchronizeCookies();
     }
 
     private void SiteAddress_KeyDown(object? sender, KeyEventArgs e)
@@ -184,7 +185,7 @@ public partial class MainView : UserControl
         IReadOnlyList<CookieEntry> cookies;
         try
         {
-            cookies = vm.GetCookiesForAnalysis();
+            cookies = vm.Cookies.GetCookiesForAnalysis();
         }
         catch (InvalidOperationException exception)
         {
@@ -325,7 +326,7 @@ public partial class MainView : UserControl
                 .Select(ParserSites.Classes.WebViewCookieMapper.ToCookieEntry)
                 .ToList();
 
-            var addedCount = vm.MergeCookies(siteCookies);
+            var addedCount = vm.Cookies.MergeCookies(siteCookies);
             vm.StatusMessage += $"; добавлено cookies: {addedCount}";
         }
         catch (Exception)
@@ -367,6 +368,12 @@ public partial class MainView : UserControl
         timeout?.Dispose();
     }
 
+    /// <summary>
+    /// Разибраем полученный сайт на тэги и его атрибуты
+    /// </summary>
+    /// <param name="text"></param>
+    /// <returns></returns>
+    /// <exception cref="InvalidOperationException"></exception>
     private static List<Tag<object>> AnalysisText(string text)
     {
         var tags = new List<Tag<object>>();
@@ -639,7 +646,7 @@ public partial class MainView : UserControl
         if (ViewModel is { } vm)
         {
             vm.Clear();
-            vm.ClearCookies();
+            vm.Cookies.ClearCookies();
         }
     }
 

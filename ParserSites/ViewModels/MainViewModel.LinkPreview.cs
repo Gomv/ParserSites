@@ -6,6 +6,9 @@ namespace ParserSites.ViewModels;
 public partial class MainViewModel
 {
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(LinkPreviewDisplayText))]
+    [NotifyPropertyChangedFor(nameof(LinkPreviewDisplayDetails))]
+    [NotifyPropertyChangedFor(nameof(LinkPreviewExpandButtonText))]
     public partial bool IsLinkPreviewTextExpanded { get; set; }
 
     public string? LinkPreviewDisplayText => IsLinkPreviewTextExpanded
@@ -31,28 +34,14 @@ public partial class MainViewModel
         ? "Свернуть"
         : "Показать больше";
 
-    partial void OnIsLinkPreviewTextExpandedChanged(bool value)
-    {
-        NotifyLinkPreviewTextState();
-    }
-
     public void ResetLinkPreviewTextExpansion()
     {
         IsLinkPreviewTextExpanded = false;
-        OnPropertyChanged(nameof(CanExpandLinkPreviewText));
-        NotifyLinkPreviewTextState();
     }
 
     public void ToggleLinkPreviewText()
     {
         if (CanExpandLinkPreviewText)
             IsLinkPreviewTextExpanded = !IsLinkPreviewTextExpanded;
-    }
-
-    private void NotifyLinkPreviewTextState()
-    {
-        OnPropertyChanged(nameof(LinkPreviewDisplayText));
-        OnPropertyChanged(nameof(LinkPreviewDisplayDetails));
-        OnPropertyChanged(nameof(LinkPreviewExpandButtonText));
     }
 }

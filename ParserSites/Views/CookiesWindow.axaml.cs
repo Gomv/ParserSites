@@ -75,8 +75,8 @@ public partial class CookiesWindow : Window
     {
         if (_isUpdatingCookies
             || control?.DataContext is not CookieEntry cookie
-            || DataContext is not MainViewModel vm
-            || vm.Cookies.LastOrDefault() != cookie
+            || DataContext is not CookiesViewModel vm
+            || vm.Entries.LastOrDefault() != cookie
             || cookie.IsEmpty)
         {
             return;
@@ -85,7 +85,7 @@ public partial class CookiesWindow : Window
         _isUpdatingCookies = true;
         try
         {
-            vm.Cookies.Add(new CookieEntry());
+            vm.Entries.Add(new CookieEntry());
         }
         finally
         {
@@ -117,21 +117,21 @@ public partial class CookiesWindow : Window
 
     private void DeleteActiveCookie()
     {
-        if (DataContext is not MainViewModel vm || _activeCookie is null)
+        if (DataContext is not CookiesViewModel vm || _activeCookie is null)
             return;
 
-        vm.Cookies.Remove(_activeCookie);
+        vm.Entries.Remove(_activeCookie);
         _activeCookie = null;
 
-        if (vm.Cookies.Count == 0)
-            vm.Cookies.Add(new CookieEntry());
-        else if (!vm.Cookies[^1].IsEmpty)
-            vm.Cookies.Add(new CookieEntry());
+        if (vm.Entries.Count == 0)
+            vm.Entries.Add(new CookieEntry());
+        else if (!vm.Entries[^1].IsEmpty)
+            vm.Entries.Add(new CookieEntry());
     }
 
     private async Task PasteCookiesAsync()
     {
-        if (DataContext is not MainViewModel vm)
+        if (DataContext is not CookiesViewModel vm)
             return;
 
         var status = this.FindControl<TextBlock>("CookiePasteStatus");
@@ -156,11 +156,11 @@ public partial class CookiesWindow : Window
             _isUpdatingCookies = true;
             try
             {
-                foreach (var emptyCookie in vm.Cookies.Where(cookie => cookie.IsEmpty).ToList())
-                    vm.Cookies.Remove(emptyCookie);
+                foreach (var emptyCookie in vm.Entries.Where(cookie => cookie.IsEmpty).ToList())
+                    vm.Entries.Remove(emptyCookie);
 
                 foreach (var cookie in pastedCookies)
-                    vm.Cookies.Add(cookie);
+                    vm.Entries.Add(cookie);
 
                 vm.SynchronizeCookies();
             }
@@ -195,12 +195,12 @@ public partial class CookiesWindow : Window
 
     private void ClearCookies_Click(object? sender, RoutedEventArgs e)
     {
-        if (DataContext is not MainViewModel vm)
+        if (DataContext is not CookiesViewModel vm)
             return;
 
         _activeCookie = null;
-        vm.Cookies.Clear();
-        vm.Cookies.Add(new CookieEntry());
+        vm.Entries.Clear();
+        vm.Entries.Add(new CookieEntry());
 
         if (this.FindControl<TextBlock>("CookiePasteStatus") is { } status)
             status.Text = "Список cookies очищен.";
@@ -213,7 +213,7 @@ public partial class CookiesWindow : Window
 
     private void CloseCookies()
     {
-        if (DataContext is MainViewModel vm)
+        if (DataContext is CookiesViewModel vm)
             vm.SynchronizeCookies();
 
         Close();

@@ -6,7 +6,7 @@
         xmlns:model="using:ParserSites.Model"
         mc:Ignorable="d"
         x:Class="ParserSites.Views.CookiesWindow"
-        x:DataType="vm:MainViewModel"
+        x:DataType="vm:CookiesViewModel"
         Title="Cookies для анализа"
         Width="1240"
         Height="650"
@@ -15,28 +15,17 @@
         WindowStartupLocation="CenterOwner"
         Background="{DynamicResource AppBackgroundBrush}">
     <Window.Styles>
-        <Style Selector="TextBlock.section-title">
+        <Style Selector="TextBlock.section-title.cookie-dialog">
             <Setter Property="FontSize" Value="20" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
         </Style>
-        <Style Selector="TextBlock.secondary">
-            <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
-        </Style>
-        <Style Selector="Button.primary">
+        <Style Selector="Button.primary.cookie-dialog">
             <Setter Property="MinHeight" Value="38" />
             <Setter Property="Padding" Value="20,8" />
-            <Setter Property="CornerRadius" Value="8" />
-            <Setter Property="Background" Value="{DynamicResource AccentButtonBrush}" />
-            <Setter Property="Foreground" Value="White" />
-            <Setter Property="FontWeight" Value="SemiBold" />
         </Style>
-        <Style Selector="Button.subtle">
+        <Style Selector="Button.subtle.cookie-dialog">
             <Setter Property="MinHeight" Value="38" />
             <Setter Property="Padding" Value="16,8" />
             <Setter Property="CornerRadius" Value="8" />
-            <Setter Property="Background" Value="{DynamicResource SubtleBackgroundBrush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource AppBorderBrush}" />
         </Style>
         <Style Selector="TextBox.cookie-cell">
             <Setter Property="MinHeight" Value="38" />
@@ -57,12 +46,12 @@
     <Grid Margin="24" RowDefinitions="Auto,Auto,*,Auto,Auto">
         <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
             <StackPanel Spacing="6">
-                <TextBlock Classes="section-title" Text="Cookies для авторизованного анализа" />
+                <TextBlock Classes="section-title cookie-dialog" Text="Cookies для авторизованного анализа" />
                 <TextBlock Classes="secondary"
                            Text="Добавьте cookies сессии для сайта, указанного на главном экране." />
             </StackPanel>
             <Button Grid.Column="1"
-                    Classes="subtle"
+                    Classes="subtle cookie-dialog"
                     Content="Очистить"
                     VerticalAlignment="Top"
                     Click="ClearCookies_Click" />
@@ -110,7 +99,7 @@
                     <ItemsControl x:Name="CookiesRows"
                                   Width="1160"
                                   HorizontalAlignment="Left"
-                                  ItemsSource="{Binding Cookies}">
+                                  ItemsSource="{Binding Entries}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="model:CookieEntry">
                                 <Border Background="Transparent" PointerPressed="CookieRow_PointerPressed">
@@ -187,7 +176,7 @@
                        VerticalAlignment="Center"
                        Text="Незаполненный Domain и Path автоматически заменяются на домен сайта и /." />
             <Button Grid.Column="1"
-                    Classes="primary"
+                    Classes="primary cookie-dialog"
                     Content="Готово"
                     Click="CloseCookies_Click" />
         </Grid>
