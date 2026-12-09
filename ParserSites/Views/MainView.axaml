@@ -614,9 +614,10 @@
                                                Text="Экспортируются элементы с учётом текущего фильтра" />
                                     <Button Grid.Column="1"
                                             Classes="primary"
-                                            Content="Экспорт текста"
+                                            Content="Экспорт таблицы"
                                             IsEnabled="{Binding HasData}"
-                                            Click="Export_Click" />
+                                            ToolTip.Tip="Сохранить таблицу в формате XLSX для Excel или LibreOffice Calc"
+                                            Click="ExportTable_Click" />
                                 </Grid>
                             </Grid>
                         </TabItem>

@@ -7,12 +7,12 @@ using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
 using LiveChartsCore.Drawing;
 using LiveChartsCore.SkiaSharpView.Avalonia;
+using ParserSites.Classes;
 using ParserSites.Model;
 using ParserSites.ViewModels;
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.IO.Compression;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
@@ -21,7 +21,6 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Xml;
 
 namespace ParserSites.Views;
 
@@ -923,6 +922,42 @@ public partial class MainView : UserControl
         ViewModel?.ResetLinkPreview();
     }
 
+    private async void ExportTable_Click(object? sender, RoutedEventArgs e)
+    {
+        if (ViewModel is not { } vm || vm.FilteredTags.Count == 0)
+            return;
+
+        var topLevel = TopLevel.GetTopLevel(this);
+        if (topLevel is null)
+            return;
+
+        var file = await topLevel.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = "Экспорт таблицы сайта",
+            SuggestedFileName = $"site-table-{DateTime.Now:yyyyMMdd-HHmm-ss}.xlsx",
+            FileTypeChoices =
+            [
+                new FilePickerFileType("Excel / LibreOffice Calc (.xlsx)") { Patterns = ["*.xlsx"] }
+            ]
+        });
+
+        if (file is null)
+            return;
+
+        var tags = vm.FilteredTags.ToList();
+
+        try
+        {
+            await using var stream = await file.OpenWriteAsync();
+            XlsxTableExporter.Export(stream, tags);
+            vm.StatusMessage = $"Экспортировано строк в таблицу: {tags.Count}";
+        }
+        catch (Exception exception)
+        {
+            vm.ErrorMessage = $"Не удалось экспортировать таблицу: {exception.Message}";
+        }
+    }
+
     private async void Export_Click(object? sender, RoutedEventArgs e)
     {
         if (ViewModel is not { } vm || vm.FilteredTags.Count == 0)
@@ -935,7 +970,7 @@ public partial class MainView : UserControl
         var file = await topLevel.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
             Title = "Экспорт текстовой структуры сайта",
-            SuggestedFileName = $"site-{DateTime.Now:yyyyMMdd-HHmm}",
+            SuggestedFileName = $"site-{DateTime.Now:yyyyMMdd-HHmm-ss}",
             FileTypeChoices =
             [
                 new FilePickerFileType("Текстовый документ (.txt)") { Patterns = ["*.txt"] },
@@ -1060,85 +1095,8 @@ public partial class MainView : UserControl
 
     private static async Task ExportDocx(IStorageFile file, string text)
     {
-        const string contentTypes = """
-            <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-            <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
-              <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml" />
-              <Default Extension="xml" ContentType="application/xml" />
-              <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml" />
-            </Types>
-            """;
-
-        const string relationships = """
-            <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-            <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
-              <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml" />
-            </Relationships>
-            """;
-
         await using var stream = await file.OpenWriteAsync();
-        if (stream.CanSeek)
-            stream.SetLength(0);
-
-        using var archive = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true);
-        await WriteZipEntry(archive, "[Content_Types].xml", contentTypes);
-        await WriteZipEntry(archive, "_rels/.rels", relationships);
-        await WriteZipEntry(archive, "word/document.xml", BuildDocxDocument(text));
-    }
-
-    private static string BuildDocxDocument(string text)
-    {
-        var body = new StringBuilder();
-        var lines = text.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
-
-        foreach (var line in lines)
-        {
-            if (line.Length == 0)
-            {
-                body.Append("<w:p />");
-                continue;
-            }
-
-            body.Append("<w:p><w:r><w:rPr><w:rFonts w:ascii=\"Consolas\" w:hAnsi=\"Consolas\" />")
-                .Append("<w:sz w:val=\"20\" /></w:rPr>");
-
-            var segments = line.Split('\t');
-            for (var i = 0; i < segments.Length; i++)
-            {
-                if (i > 0)
-                    body.Append("<w:tab />");
-
-                if (segments[i].Length > 0)
-                {
-                    body.Append("<w:t xml:space=\"preserve\">")
-                        .Append(EscapeXml(segments[i]))
-                        .Append("</w:t>");
-                }
-            }
-
-            body.Append("</w:r></w:p>");
-        }
-
-        return "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>"
-            + "<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:body>"
-            + body
-            + "<w:sectPr><w:pgSz w:w=\"11906\" w:h=\"16838\" />"
-            + "<w:pgMar w:top=\"720\" w:right=\"720\" w:bottom=\"720\" w:left=\"720\" w:header=\"708\" w:footer=\"708\" w:gutter=\"0\" />"
-            + "</w:sectPr></w:body></w:document>";
-    }
-
-    private static string EscapeXml(string value)
-    {
-        var validCharacters = new string(value.Where(XmlConvert.IsXmlChar).ToArray());
-        return WebUtility.HtmlEncode(validCharacters);
-    }
-
-    private static async Task WriteZipEntry(ZipArchive archive, string name, string content)
-    {
-        var entry = archive.CreateEntry(name, CompressionLevel.Optimal);
-        await using var stream = entry.Open();
-        await using var writer = new StreamWriter(stream, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
-        await writer.WriteAsync(content);
+        DocxTextExporter.Export(stream, text);
     }
 
     private void MainView_SizeChanged(object? sender, SizeChangedEventArgs e)
